@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FitHub // Athletic Student OS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="extras.css" />
+    <script src="extras.js"></script>
+</head>
+
+<body>
+
+    <!-- ==================== 1. AUTHENTICATION VIEW ==================== -->
+    <section id="auth-view" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-badge">
+                <span class="pulse-dot"></span>
+                <span>FITHUB // KINETIC STUDENT OS</span>
+            </div>
+            <h1 class="display-title">LEVEL UP YOUR <span class="volt">GRIND.</span></h1>
+            <p class="subtitle">Track food, water, workouts & sleep. Cook hostel meals, flex your streak like Strava, and crush exam burnout.</p>
+
+            <div class="auth-tabs">
+                <button type="button" class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+                <button type="button" class="tab-btn" id="tab-register" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <form id="login-form" class="auth-form">
+                <div class="input-group">
+                    <label>Email or USN</label>
+                    <input type="text" id="login-id" placeholder="e.g. 1MP24CS012 or student@college.edu" required />
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required />
+                </div>
+                <button type="submit" class="btn-volt full-width">ENTER FITHUB →</button>
+                <button type="button" class="btn-outline full-width mt-10" onclick="loginDemoUser()">⚡ Instant Demo Login (Starts at 0)</button>
+                <p id="login-error" class="error-msg"></p>
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form id="register-form" class="auth-form hidden">
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="reg-name" placeholder="e.g. Chinmai U" required />
+                    </div>
+                    <div class="input-group">
+                        <label>USN / Student ID</label>
+                        <input type="text" id="reg-usn" placeholder="e.g. 1MP24CS012" required />
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Email</label>
+                        <input type="email" id="reg-email" placeholder="you@college.edu" required />
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="reg-password" placeholder="Min 4 chars" minlength="4" required />
+                    </div>
+                </div>
+                <div class="grid-4">
+                    <div class="input-group">
+                        <label>Age</label>
+                        <input type="number" id="reg-age" value="20" min="15" max="50" required />
+                    </div>
+                    <div class="input-group">
+                        <label>Gender</label>
+                        <select id="reg-gender">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Height (cm)</label>
+                        <input type="number" id="reg-height" value="175" min="120" max="230" required />
+                    </div>
+                    <div class="input-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="reg-weight" value="68" min="35" max="180" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn-volt full-width">CREATE ACCOUNT (START AT LVL 0) →</button>
+                <p id="reg-error" class="error-msg"></p>
+            </form>
+        </div>
+    </section>
+
+    <!-- ==================== 2. MAIN APPLICATION SHELL ==================== -->
+    <div id="app-view" class="app-shell hidden">
+        <!-- Mobile Top Header -->
+        <header class="mobile-topbar">
+            <div class="logo-btn" onclick="navigateTo('home-page')">⚡ FIT<span class="volt">HUB</span></div>
+            <div class="mobile-actions">
+                <span class="tier-pill-mini" id="mobile-tier-pill">LVL 0</span>
+                <button type="button" class="icon-btn" onclick="navigateTo('profile-page')" title="Profile & Analytics">👤</button>
+            </div>
+        </header>
+
+        <!-- Desktop Sidebar / Mobile Bottom Nav -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="logo-btn" onclick="navigateTo('home-page')" title="Go to Home">
+                    ⚡ FIT<span class="volt">HUB</span>
+                </div>
+
+                <div class="user-chip" onclick="navigateTo('profile-page')" title="Open Profile & Analytics">
+                    <div class="avatar" id="nav-avatar">ST</div>
+                    <div>
+                        <div class="user-name" id="nav-name">Student</div>
+                        <div class="user-usn mono" id="nav-usn">USN</div>
+                    </div>
+                </div>
+
+                <nav class="nav-links">
+                    <button type="button" class="nav-item active" data-page="home-page" onclick="navigateTo('home-page')">
+            <span>🧭</span> Home & Goals
+          </button>
+                    <button type="button" class="nav-item" data-page="log-page" onclick="navigateTo('log-page')">
+            <span>⚡</span> Daily Log
+          </button>
+                    <button type="button" class="nav-item" data-page="meals-page" onclick="navigateTo('meals-page')">
+            <span>🌿</span> Meal Kitchen
+          </button>
+                    <button type="button" class="nav-item" data-page="flex-page" onclick="navigateTo('flex-page')">
+            <span>✨</span> Flex Zone
+          </button>
+                    <button type="button" class="nav-item" data-page="diary-page" onclick="navigateTo('diary-page')">
+            <span>📓</span> Diary & To-Do
+          </button>
+                    <button type="button" class="nav-item" data-page="profile-page" onclick="navigateTo('profile-page')">
+            <span>👤</span> Profile & Stats
+          </button>
+                    <button type="button" class="nav-item" data-page="alerts-page" onclick="navigateTo('alerts-page')">
+            <span>🔔</span> Reminders <span id="alert-badge" class="badge hidden">1</span>
+          </button>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="xp-box">
+                    <div class="xp-header">
+                        <span class="mono volt" id="xp-level">LVL 0</span>
+                        <span class="mono" id="xp-tier-name">Rookie</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="xp-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="xp-sub mono">
+                        <span id="xp-points">0 / 100 XP</span>
+                        <span id="streak-count">🔥 0d</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-logout" onclick="logout()">⏻ Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Inactivity Alert Banner -->
+            <div id="inactivity-banner" class="alert-banner hidden">
+                <div>
+                    <strong>⚠️ STREAK ALERT:</strong>
+                    <span id="inactivity-text">You haven't logged your habits recently.</span>
+                </div>
+                <button type="button" class="btn-small" onclick="dismissBanner()">Dismiss</button>
+            </div>
+
+            <!-- ===== PAGE 1: HOME & GOAL HUB ===== -->
+            <section id="home-page" class="page">
+                <header class="page-header">
+                    <div>
+                        <p class="mono tag">MISSION CONTROL // HOME</p>
+                        <h2 class="display-title">PICK YOUR <span class="volt">FINAL GOAL</span></h2>
+                        <p class="muted">Everything in FitHub—your daily targets, meal recipes, and tips—adapts instantly to your goal.</p>
+                    </div>
+                    <button type="button" class="btn-volt" onclick="navigateTo('log-page')">⚡ Start Logging Today →</button>
+                </header>
+
+                <!-- 3 Goal Cards -->
+                <div class="goal-grid">
+                    <div class="goal-card" id="card-bulk" onclick="selectGoal('bulk')">
+                        <div>
+                            <div class="goal-icon">💪</div>
+                            <h3>Bulking</h3>
+                            <p class="muted">Build lean muscle with a smart +350 kcal surplus and high-protein hostel meals.</p>
+                            <ul class="mini-list">
+                                <li>Surplus calories + 1.8g/kg protein</li>
+                                <li>Progressive overload training</li>
+                                <li>8 hrs recovery sleep</li>
+                            </ul>
+                        </div>
+                        <span class="select-pill">Select Bulking</span>
+                    </div>
+
+                    <div class="goal-card" id="card-cut" onclick="selectGoal('cut')">
+                        <div>
+                            <div class="goal-icon">🔥</div>
+                            <h3>Cutting</h3>
+                            <p class="muted">Drop fat with a clean -400 kcal deficit while keeping your energy sharp for classes.</p>
+                            <ul class="mini-list">
+                                <li>High protein, low oil canteen swaps</li>
+                                <li>8,000+ daily campus steps</li>
+                                <li>Zero liquid calories</li>
+                            </ul>
+                        </div>
+                        <span class="select-pill">Select Cutting</span>
+                    </div>
+
+                    <div class="goal-card" id="card-shape" onclick="selectGoal('shape')">
+                        <div>
+                            <div class="goal-icon">⚡</div>
+                            <h3>Getting in Shape</h3>
+                            <p class="muted">Boost stamina, fix sleep schedules, and build a lean athletic frame all semester.</p>
+                            <ul class="mini-list">
+                                <li>Balanced maintenance macros</li>
+                                <li>30–45 min daily sport or gym</li>
+                                <li>Consistent hydration & sleep</li>
+                            </ul>
+                        </div>
+                        <span class="select-pill">Select Get in Shape</span>
+                    </div>
+                </div>
+
+                <!-- Goal Blueprint + Study Focus Timer -->
+                <div class="grid-2 mt-20">
+                    <div class="card">
+                        <h3>🎯 Daily Targets for <span id="home-goal-title" class="volt">Getting in Shape</span></h3>
+                        <div class="metrics-grid mt-12">
+                            <div class="metric-box">
+                                <span class="label">Target Calories</span>
+                                <strong id="home-target-cals" class="mono">-- kcal</strong>
+                            </div>
+                            <div class="metric-box">
+                                <span class="label">Protein Goal</span>
+                                <strong id="home-target-protein" class="mono">-- g</strong>
+                            </div>
+                            <div class="metric-box">
+                                <span class="label">Hydration Goal</span>
+                                <strong id="home-target-water" class="mono">-- L</strong>
+                            </div>
+                            <div class="metric-box">
+                                <span class="label">Sleep Target</span>
+                                <strong class="mono">8.0 hrs</strong>
+                            </div>
+                        </div>
+                        <div id="goal-blueprint-content" class="blueprint-box mt-16"></div>
+                        <button type="button" class="btn-outline full-width mt-16" onclick="navigateTo('meals-page')">🍳 View 10 Meal Recipes for This Goal →</button>
+                    </div>
+
+                    <!-- Extra Student Interactive Feature: Study Stretch & Sip Timer -->
+                    <div class="card kinetic-card">
+                        <p class="mono tag">ENGINEER WELLNESS TOOL</p>
+                        <h3>⏱️ Study Stretch & Sip Timer</h3>
+                        <p class="muted small">Coding or studying for internals? Run a 25-min sprint—when it ends, drink 1 glass of water, stretch for 2 mins, and claim +15 XP!</p>
+                        <div class="timer-display mono" id="pomo-display">25:00</div>
+                        <div class="btn-row">
+                            <button type="button" class="btn-volt" id="pomo-start-btn" onclick="togglePomodoro()">▶ Start Sprint</button>
+                            <button type="button" class="btn-outline" onclick="resetPomodoro()">↺ Reset</button>
+                            <button type="button" class="btn-tangerine" onclick="completeSprintEarly()">⚡ Finish & Sip (+15 XP)</button>
+                        </div>
+                        <div class="quest-preview mt-16">
+                            <h4>📚 Today's Micro-Quests</h4>
+                            <div id="home-quests-list" class="quest-list mt-10"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE 2: DAILY WELLNESS LOGGER ===== -->
+            <section id="log-page" class="page hidden">
+                <header class="page-header">
+                    <div>
+                        <p class="mono tag">DAILY TELEMETRY</p>
+                        <h2 class="display-title">LOG YOUR DAY <span id="today-date" class="volt mono"></span></h2>
+                        <p class="muted">Starts at 0 every day. Log from phone or laptop in under a minute to earn XP & climb Tier Badges.</p>
+                    </div>
+                    <div class="quick-date">
+                        <label class="mono small">Date:</label>
+                        <input type="date" id="log-date-picker" />
+                    </div>
+                </header>
+
+                <!-- Live Today Counters (All start at 0) -->
+                <div class="summary-strip">
+                    <div class="stat-pill">
+                        <span>🔥 Calories</span>
+                        <strong id="sum-cals" class="mono">0 / 0</strong>
+                        <div class="mini-bar">
+                            <div id="bar-cals" class="fill tangerine"></div>
+                        </div>
+                    </div>
+                    <div class="stat-pill">
+                        <span>💧 Water</span>
+                        <strong id="sum-water" class="mono">0 / 0 L</strong>
+                        <div class="mini-bar">
+                            <div id="bar-water" class="fill cyan"></div>
+                        </div>
+                    </div>
+                    <div class="stat-pill">
+                        <span>🚶 Activity</span>
+                        <strong id="sum-act" class="mono">0m • 0 steps</strong>
+                        <div class="mini-bar">
+                            <div id="bar-act" class="fill volt"></div>
+                        </div>
+                    </div>
+                    <div class="stat-pill">
+                        <span>😴 Sleep</span>
+                        <strong id="sum-sleep" class="mono">0 / 8 hrs</strong>
+                        <div class="mini-bar">
+                            <div id="bar-sleep" class="fill berry"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2 mt-20">
+                    <!-- 1. FOOD -->
+                    <div class="card">
+                        <h3>🍽️ Food & Meals</h3>
+                        <form id="food-form">
+                            <div class="grid-2">
+                                <div class="input-group">
+                                    <label>Meal Slot</label>
+                                    <select id="food-slot">
+                    <option>Breakfast</option>
+                    <option>Lunch</option>
+                    <option>Evening Snack</option>
+                    <option>Dinner</option>
+                    <option>Late-Night Study Fuel</option>
+                  </select>
+                                </div>
+                                <div class="input-group">
+                                    <label>Calories (kcal)</label>
+                                    <input type="number" id="food-cals" placeholder="e.g. 450" min="0" />
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label>Meal Name</label>
+                                <input type="text" id="food-item" placeholder="e.g. Soya Paneer Rice, 3 Boiled Eggs" />
+                            </div>
+                            <div class="btn-row">
+                                <button type="submit" class="btn-volt">+ Log Meal (+20 XP)</button>
+                                <button type="button" class="btn-danger-outline" onclick="logSkippedMeal()">⚠️ Skipped Meal</button>
+                            </div>
+                        </form>
+                        <ul id="today-food-list" class="log-list"></ul>
+                    </div>
+
+                    <!-- 2. WATER -->
+                    <div class="card">
+                        <h3>💧 Hydration Tracker</h3>
+                        <p class="muted small">Tap to add water instantly (+10 XP per tap).</p>
+                        <div class="water-controls">
+                            <button type="button" class="btn-water" onclick="addWater(0.25)">+ 1 Glass (250ml)</button>
+                            <button type="button" class="btn-water" onclick="addWater(0.5)">+ 1 Bottle (500ml)</button>
+                            <button type="button" class="btn-water" onclick="addWater(1.0)">+ 1 Litre</button>
+                            <button type="button" class="btn-outline" onclick="addWater(-0.25)">- Undo</button>
+                        </div>
+                        <div class="water-visual mt-16">
+                            <div class="water-big mono" id="water-display">0.00 L</div>
+                            <p class="muted small" id="water-remaining">Start sipping!</p>
+                        </div>
+                    </div>
+
+                    <!-- 3. ACTIVITY -->
+                    <div class="card">
+                        <h3>🚶 Activity & Movement</h3>
+                        <form id="activity-form">
+                            <div class="input-group">
+                                <label>Activity Type</label>
+                                <select id="act-type">
+                  <option>Gym / Strength Training</option>
+                  <option>Campus Run / Brisk Walk</option>
+                  <option>Badminton / Football / Cricket</option>
+                  <option>Hostel Calisthenics</option>
+                  <option>Cycling</option>
+                </select>
+                            </div>
+                            <div class="grid-2">
+                                <div class="input-group">
+                                    <label>Duration (mins)</label>
+                                    <input type="number" id="act-duration" placeholder="e.g. 40" min="0" required />
+                                </div>
+                                <div class="input-group">
+                                    <label>Steps (optional)</label>
+                                    <input type="number" id="act-steps" placeholder="e.g. 5000" min="0" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-volt full-width">+ Log Activity (+30 XP)</button>
+                        </form>
+                        <ul id="today-act-list" class="log-list"></ul>
+                    </div>
+
+                    <!-- 4. SLEEP -->
+                    <div class="card">
+                        <h3>😴 Sleep Log</h3>
+                        <form id="sleep-form">
+                            <div class="grid-2">
+                                <div class="input-group">
+                                    <label>Hours Slept</label>
+                                    <input type="number" id="sleep-hours" step="0.5" min="0" max="16" placeholder="e.g. 7.5" required />
+                                </div>
+                                <div class="input-group">
+                                    <label>Quality</label>
+                                    <select id="sleep-quality">
+                    <option value="Great">Refreshed (Great)</option>
+                    <option value="Okay">Average (Okay)</option>
+                    <option value="All-nighter">Exam All-Nighter (Poor)</option>
+                  </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-volt full-width">Save Sleep (+25 XP)</button>
+                        </form>
+                        <div id="today-sleep-status" class="sleep-box mt-16 muted">0 hrs logged for this date.</div>
+                    </div>
+                </div>
+
+                <!-- Smart Coach Tips -->
+                <div class="card mt-20">
+                    <h3>🤖 FitHub Smart Coach</h3>
+                    <div id="personalized-tips" class="tips-grid"></div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE 3: MEAL PREP KITCHEN ===== -->
+            <section id="meals-page" class="page hidden">
+                <header class="page-header">
+                    <div>
+                        <p class="mono tag">STUDENT KITCHEN // 5 VEG + 5 NON-VEG PER GOAL</p>
+                        <h2 class="display-title">MEAL PREP FOR <span id="meal-goal-label" class="volt">BULKING</span></h2>
+                        <p class="muted">Enter ingredients you have in your hostel/kitchen to match meals, or pick any dish to watch the YouTube recipe.</p>
+                    </div>
+                    <<div class="diet-toggle">
+                        <button class="tab-btn active" id="diet-veg" onclick="setDietType('veg')">🟢 Veg (5)</button>
+                        <button class="tab-btn" id="diet-nonveg" onclick="setDietType('nonveg')">🔴 Non-Veg (5)</button>
+                        <button class="tab-btn" id="diet-both" onclick="setDietType('both')">🍽️ Neutral / Both (10)</button>
+    </div>
+    </header>
+
+    <!-- Ingredient Matcher Bar -->
+    <div class="card mb-20">
+        <div class="ingredient-bar">
+            <div class="input-group" style="flex:1; margin:0;">
+                <label>🥕 What ingredients do you have right now? (comma separated)</label>
+                <input type="text" id="ingredient-filter" placeholder="e.g. eggs, oats, paneer, banana, chicken, rice, soya, curd..." oninput="renderMeals()" />
+            </div>
+            <button type="button" class="btn-outline" onclick="clearIngredientFilter()">Clear</button>
+        </div>
+        <div class="quick-chips mt-10">
+            <span class="chip" onclick="appendIngredient('oats')">+ Oats</span>
+            <span class="chip" onclick="appendIngredient('paneer')">+ Paneer</span>
+            <span class="chip" onclick="appendIngredient('soya')">+ Soya</span>
+            <span class="chip" onclick="appendIngredient('banana')">+ Banana</span>
+            <span class="chip" onclick="appendIngredient('eggs')">+ Eggs</span>
+            <span class="chip" onclick="appendIngredient('chicken')">+ Chicken</span>
+            <span class="chip" onclick="appendIngredient('rice')">+ Rice</span>
+        </div>
+    </div>
+
+    <div id="meals-grid" class="meals-grid"></div>
+    </section>
+
+    <!-- ===== PAGE 4: STRAVA-STYLE FLEX ZONE ===== -->
+    <section id="flex-page" class="page hidden">
+        <header class="page-header">
+            <div>
+                <p class="mono tag">SOCIAL ENGINE // STRAVA-STYLE FLEX</p>
+                <h2 class="display-title">CAMPUS <span class="tangerine">FLEX ZONE</span></h2>
+                <p class="muted">Generate a downloadable athletic Flex Card for Instagram/WhatsApp & hype up your engineering squad.</p>
+            </div>
+        </header>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>📸 Your Shareable Flex Card</h3>
+                <p class="muted small">Just like Strava's run-flex graphic—download and share your tier, streak, and daily hustle with friends.</p>
+                <div class="flex-preview-wrap mt-12">
+                    <canvas id="flexCanvas" width="540" height="320"></canvas>
+                </div>
+                <div class="btn-row mt-16">
+                    <button type="button" class="btn-volt" onclick="downloadFlexCard()">⬇ Download Flex PNG</button>
+                    <button type="button" class="btn-tangerine" onclick="postFlexToFeed()">🔥 Post to Campus Feed (+20 XP)</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🔥 Campus Squad Feed (Give Kudos)</h3>
+                <p class="muted small">Tap 🔥 Kudos to motivate your batchmates and stay consistent together.</p>
+                <div id="squad-feed" class="squad-feed mt-12"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PAGE 5: DIARY, NOTES & TO-DO CALENDAR ===== -->
+    <section id="diary-page" class="page hidden">
+        <header class="page-header">
+            <div>
+                <p class="mono tag">MEMORY VAULT // CALENDAR TAGGED</p>
+                <h2 class="display-title">STUDENT <span class="volt">DIARY & TO-DO</span></h2>
+                <p class="muted">Tag notes & to-do reminders to any date. They stay saved forever until you delete them.</p>
+            </div>
+        </header>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="cal-header">
+                    <button type="button" class="btn-outline" onclick="changeCalMonth(-1)">◀</button>
+                    <h3 id="cal-month-label" style="margin:0;">Month Year</h3>
+                    <button type="button" class="btn-outline" onclick="changeCalMonth(1)">▶</button>
+                </div>
+                <div class="cal-weekdays mono">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+                <div id="cal-days-grid" class="cal-grid"></div>
+                <p class="muted small mt-12">🟢 Green dot = Date has saved notes/to-dos. Click any date to view or add.</p>
+            </div>
+
+            <div class="card">
+                <h3>📌 Notes for <span id="diary-selected-date" class="volt mono"></span></h3>
+                <form id="diary-form" class="mt-12">
+                    <div class="grid-2">
+                        <div class="input-group">
+                            <label>Type</label>
+                            <select id="diary-type">
+                    <option value="todo">✅ To-Do Task</option>
+                    <option value="note">📝 Important Note</option>
+                  </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Tag</label>
+                            <select id="diary-tag">
+                    <option>Fitness</option>
+                    <option>Exams / Labs</option>
+                    <option>Diet</option>
+                    <option>Personal</option>
+                  </select>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Write your note or to-do reminder</label>
+                        <input type="text" id="diary-text" placeholder="e.g. Buy 1kg peanuts, Leg day at 6 PM, OS Lab Viva" required />
+                    </div>
+                    <button type="submit" class="btn-volt full-width">+ Save to This Date</button>
+                </form>
+                <ul id="diary-list" class="log-list mt-16"></ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PAGE 6: PROFILE, ACCOUNT, BMI & ANALYTICS (EXCLUSIVE) ===== -->
+    <section id="profile-page" class="page hidden">
+        <header class="page-header">
+            <div>
+                <p class="mono tag">ACCOUNT // PRIVATE PROGRESS & ANALYSIS</p>
+                <h2 class="display-title">MY PROFILE & <span class="volt">ANALYTICS</span></h2>
+                <p class="muted">Your Tier Badges, BMI Checkpoints, and Weekly/Monthly Progress Graphs live exclusively here.</p>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn-tangerine" id="demo-bmi-btn" onclick="togglePresentationSample()">🎓 Demo Presentation Sample (BMI & Charts)</button>
+
+            </div>
+        </header>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>🏅 Level & Tier Badge Progress</h3>
+                <div class="tier-showcase mt-12">
+                    <div class="tier-emblem" id="profile-tier-icon">🔰</div>
+                    <div>
+                        <div class="mono volt" id="profile-level-big" style="font-size:1.5rem;">LEVEL 0</div>
+                        <div id="profile-tier-title" style="font-weight:700;">Rookie (Unranked)</div>
+                        <p class="muted small" id="profile-tier-next">Reach Level 3 to unlock Bronze I Tier Badge!</p>
+                    </div>
+                </div>
+                <div class="tier-roadmap mono mt-16">
+                    <span class="tr-chip" data-min="3">🥉 Bronze I–III (Lv 3–5)</span>
+                    <span class="tr-chip" data-min="6">🥈 Silver I–III (Lv 6–8)</span>
+                    <span class="tr-chip" data-min="9">🥇 Gold I–III (Lv 9–11)</span>
+                    <span class="tr-chip" data-min="12">💎 Platinum/Diamond (Lv 12+)</span>
+                </div>
+            </div>
+
+            <!-- BMI Checkpoints -->
+            <div class="card">
+                <h3>⚖️ BMI Progress Tracker (Every 3 Levels)</h3>
+                <div class="metrics-grid mt-12">
+                    <div class="metric-box">
+                        <span class="label">Starting BMI (Lv 0)</span>
+                        <strong id="bmi-initial" class="mono">--</strong>
+                        <span id="bmi-initial-cat" class="pill-tag">--</span>
+                    </div>
+                    <div class="metric-box">
+                        <span class="label">Latest BMI</span>
+                        <strong id="bmi-latest" class="mono">--</strong>
+                        <span id="bmi-latest-cat" class="pill-tag">--</span>
+                    </div>
+                </div>
+
+                <div id="bmi-checkpoint-box" class="mt-16"></div>
+                <ul id="bmi-history-list" class="log-list mt-12"></ul>
+            </div>
+        </div>
+
+        <!-- Student Body & Lifestyle Customization -->
+        <div class="card mt-20">
+            <h3>🎛️ Customize Your Profile & Daily Targets</h3>
+            <p class="muted small">Update your weight, height, or campus activity level anytime—FitHub automatically recalculates your calories, protein, hydration, and BMI.</p>
+            <form id="profile-customize-form" class="mt-12">
+                <div class="grid-4">
+                    <div class="input-group">
+                        <label>Age</label>
+                        <input type="number" id="prof-age" min="15" max="50" required />
+                    </div>
+                    <div class="input-group">
+                        <label>Gender</label>
+                        <select id="prof-gender">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Height (cm)</label>
+                        <input type="number" id="prof-height" min="120" max="230" required />
+                    </div>
+                    <div class="input-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="prof-weight" step="0.1" min="35" max="180" required />
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Student Activity Level</label>
+                        <select id="prof-activity">
+          <option value="1.2">Sedentary (Exam prep / desk coding)</option>
+          <option value="1.375">Light (Daily campus walking + labs)</option>
+          <option value="1.55">Moderate (Gym or sports 3–4x/week)</option>
+          <option value="1.725">Very Active (Daily gym / athletics)</option>
+        </select>
+                    </div>
+                    <div class="input-group" style="justify-content: flex-end;">
+                        <button type="submit" class="btn-volt full-width">💾 Save & Recalculate Targets</button>
+                    </div>
+                </div>
+                <p id="prof-save-msg" class="small" style="color: var(--mint); margin-top: 6px;"></p>
+            </form>
+        </div>
+
+        <!-- Exclusive Progress & Analysis Charts -->
+        <div class="card mt-20">
+            <div class="page-header" style="margin-bottom:16px;">
+                <div>
+                    <h3>📊 Habit Progress & Analysis</h3>
+                    <p class="muted small">Starts at 0 until you log your daily habits (or toggle Presentation Sample above).</p>
+                </div>
+                <div class="range-toggle" style="margin:0;">
+                    <button type="button" class="tab-btn active" id="btn-weekly" onclick="setChartRange(7)">Weekly (7d)</button>
+                    <button type="button" class="tab-btn" id="btn-monthly" onclick="setChartRange(30)">Monthly (30d)</button>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-box">
+                    <h4>🔥 Calories (kcal)</h4><canvas id="caloriesChart"></canvas></div>
+                <div class="chart-box">
+                    <h4>💧 Water (Litres)</h4><canvas id="waterChart"></canvas></div>
+                <div class="chart-box">
+                    <h4>😴 Sleep (Hours)</h4><canvas id="sleepChart"></canvas></div>
+                <div class="chart-box">
+                    <h4>🏃 Activity (Minutes)</h4><canvas id="activityChart"></canvas></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PAGE 7: INACTIVITY REMINDERS ===== -->
+    <section id="alerts-page" class="page hidden">
+        <header class="page-header">
+            <div>
+                <p class="mono tag">CONSISTENCY ENGINE</p>
+                <h2 class="display-title">IRREGULARITY <span class="tangerine">REMINDERS</span></h2>
+                <p class="muted">Get notified automatically if you stop logging during busy college weeks.</p>
+            </div>
+        </header>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>⚙️ Alert Interval</h3>
+                <div class="input-group mt-12">
+                    <label>Notify me if inactive for:</label>
+                    <select id="reminder-interval" onchange="saveReminderSettings()">
+                <option value="4">4 Hours (Strict)</option>
+                <option value="8" selected>8 Hours (Balanced)</option>
+                <option value="12">12 Hours</option>
+                <option value="24">24 Hours (Daily)</option>
+              </select>
+                </div>
+                <div class="btn-row mt-16">
+                    <button type="button" class="btn-volt" onclick="enableBrowserNotifications()">🔔 Enable Push Notifications</button>
+                    <button type="button" class="btn-tangerine" onclick="simulateInactivityAlert()">🧪 Test Alert Now</button>
+                </div>
+                <p id="notif-status" class="muted small mt-10"></p>
+                <p class="muted small mt-10">Last check-in: <strong id="last-seen-time" class="mono">Never</strong></p>
+            </div>
+
+            <div class="card">
+                <h3>📬 Reminder History</h3>
+                <ul id="reminder-log-list" class="log-list"></ul>
+            </div>
+        </div>
+    </section>
+    </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
