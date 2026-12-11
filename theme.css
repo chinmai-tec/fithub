@@ -49,6 +49,10 @@ input,select,textarea{border-radius:14px}
 
 /* mature, light finish */
 :root{--bg:#f7fbff}
+/* soft floating blobs: both mint/teal (the right-hand one was peach) */
+body::before{background:#cfeedd}
+body::after{background:#cdebe3}
+
 /* page background: cool mint to soft white only, no peach/orange tint on the right */
 body{background:linear-gradient(160deg,#eef8f4,#f4fbf8 50%,#f1f8f5)}
 .kinetic-card{background:linear-gradient(155deg,#e6f5ee,#fff 60%);border-color:rgba(33,122,91,.25)}
@@ -61,17 +65,11 @@ body{background:linear-gradient(160deg,#eef8f4,#f4fbf8 50%,#f1f8f5)}
 .nav-item span:first-child{border-radius:50%}
 .tab-btn.active,.goal-card.selected .select-pill{background:#2f7f68;color:#fff}
 
-/* text-only logo: gradient lettering, no border. A different action in each place */
+/* text-only logo: one solid, steady colour (no gradient, no animation) */
 .logo-btn{display:inline-flex;align-items:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-weight:900;letter-spacing:.2em;line-height:1}
 .logo-btn::after{content:none}
-.logo-btn>span{background:linear-gradient(100deg,#1f7a6d 0%,#3aa6c4 45%,#f08a5d 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;transition:background-position .6s ease,letter-spacing .35s ease,transform .35s ease}
-.logo-btn .volt{-webkit-text-fill-color:transparent;color:transparent;font-weight:900}
-/* sidebar: colours slide and the letters open up on hover */
-.sidebar .logo-btn:hover>span{background-position:100% 0;letter-spacing:.06em;transform:translateX(3px)}
-/* mobile top bar: soft colour shimmer, press-in on tap */
-.mobile-topbar .logo-btn>span{animation:logoShimmer 4.5s ease-in-out infinite}
-.mobile-topbar .logo-btn:active>span{transform:scale(.92)}
-@keyframes logoShimmer{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.logo-btn>span,.logo-btn .volt{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:#217a5b;color:#217a5b;animation:none;font-weight:900}
+.sidebar .logo-btn:hover>span,.mobile-topbar .logo-btn:active>span{background:none;letter-spacing:.2em;transform:none}
 
 .chat-launcher{background:#fff;color:#17423f;border:2px solid #9fd8c6}
 .chat-launcher svg{background:#dff3ec}
