@@ -1,20 +1,31 @@
 /* FitHub stick figures. Decoration only: no data or server calls. */
 (function () {
   const path = (d, color, w) => `<path d="${d}" stroke="${color}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  // head [x,y], torso, limbs, extra (equipment)
+  const SKIN = ['#f3b48f', '#e0a07a'], HAIR = ['#2b2a4c', '#4a2f2a'], SHORTS = ['#2f3158', '#5a4a7a'], SHOE = '#232640';
+  // Flat illustrated people. g: 0 = man, 1 = woman
+  // a arms, l legs, t torso (start to end), s shorts, f feet, h head centre, x equipment
   const POSES = {
-    lift:    { h: [80, 40], t: 'M80 54 L80 94', l: 'M80 94 L66 118 L62 146 M80 94 L94 118 L98 146 M80 60 L58 52 L54 24 M80 60 L102 52 L106 24', x: 'M30 23 H130 M36 12 V34 M124 12 V34 M44 16 V30 M116 16 V30' },
-    run:     { h: [94, 32], t: 'M90 46 L76 88', l: 'M76 88 L104 106 L100 138 M76 88 L58 114 L30 118 M88 54 L112 70 L128 54 M88 54 L64 60 L52 82', x: 'M83 32 Q84 17 96 18 Q108 20 105 34' },
-    stretch: { h: [78, 28], t: 'M80 42 L80 90', l: 'M80 90 L68 120 L66 148 M80 90 L92 120 L96 148 M80 52 L58 36 L52 10 M80 52 L102 36 L108 10', x: '' },
-    yoga:    { h: [80, 42], t: 'M80 56 L80 104', l: 'M80 104 L36 128 L98 138 M80 104 L124 128 L62 138 M80 64 L58 90 L40 116 M80 64 L102 90 L120 116', x: 'M24 146 H136' }
+    lift:    { g: 0, h: [80, 40], t: 'M80 54 L80 94', l: 'M80 94 L66 118 L62 146 M80 94 L94 118 L98 146', a: 'M80 60 L58 52 L54 24 M80 60 L102 52 L106 24', s: 'M80 94 L68 114 M80 94 L92 114', f: 'M62 146 L53 149 M98 146 L107 149', x: 'M30 23 H130 M36 12 V34 M124 12 V34 M44 16 V30 M116 16 V30' },
+    run:     { g: 0, h: [94, 32], t: 'M90 46 L76 88', l: 'M76 88 L104 106 L100 138 M76 88 L58 114 L30 118', a: 'M88 54 L112 70 L128 54 M88 54 L64 60 L52 82', s: 'M76 88 L94 98 M76 88 L66 103', f: 'M100 138 L110 141 M30 118 L22 122', x: '' },
+    stretch: { g: 1, h: [78, 28], t: 'M80 42 L80 90', l: 'M80 90 L68 120 L66 148 M80 90 L92 120 L96 148', a: 'M80 52 L58 36 L52 10 M80 52 L102 36 L108 10', s: 'M80 90 L71 108 M80 90 L89 108', f: 'M66 148 L57 151 M96 148 L105 151', x: '' },
+    yoga:    { g: 1, h: [80, 42], t: 'M80 56 L80 104', l: 'M80 104 L36 128 L98 138 M80 104 L124 128 L62 138', a: 'M80 64 L58 90 L40 116 M80 64 L102 90 L120 116', s: 'M80 104 L58 116 M80 104 L102 116', f: 'M98 138 L108 141 M62 138 L52 141', x: 'M24 146 H136' }
   };
-  function figure(pose, accent, tint) {
-    const p = POSES[pose], ink = '#23434a';
-    return `<svg class="ch ${pose}" viewBox="0 0 160 160" aria-hidden="true">
-      <circle cx="80" cy="84" r="66" fill="${tint}"/>
-      <g class="fig">${path(p.l, ink, 5)}${path(p.t, accent, 14)}
-        <circle cx="${p.h[0]}" cy="${p.h[1]}" r="10" fill="${ink}"/>
-        ${p.x ? path(p.x, pose === 'run' ? accent : ink, 4) : ''}</g></svg>`;
+  const BLOB = 'M28 74 Q20 34 64 22 Q116 8 138 50 Q154 96 114 128 Q72 152 38 120 Q22 100 28 74Z';
+  function figure(pose, accent, tint, bust) {
+    const p = POSES[pose], w = p.g, skin = SKIN[w], hair = HAIR[w], [hx, hy] = p.h;
+    const n = p.t.match(/-?\d+/g).map(Number), up = k => [n[0] + (n[2] - n[0]) * k, n[1] + (n[3] - n[1]) * k];
+    const [bx, by] = up(0.45);
+    const torso = w
+      ? path(p.t, skin, 13) + path(`M${n[0]} ${n[1]} L${bx} ${by}`, accent, 15)   // sports top
+      : path(p.t, accent, 15);                                                  // tank top
+    const hairShape = `<path d="M${hx - 11} ${hy - 1} A11 11 0 0 1 ${hx + 11} ${hy - 1} Q${hx} ${hy - 7} ${hx - 11} ${hy - 1}Z" fill="${hair}"/>`
+      + (w ? path(`M${hx + 9} ${hy - 6} Q${hx + 24} ${hy - 2} ${hx + 16} ${hy + 16}`, hair, 5) : '');
+    return `<svg class="ch ${pose}" viewBox="${bust ? '40 8 80 74' : '0 0 160 160'}" aria-hidden="true">
+      <path d="${BLOB}" fill="#a9bdf8"/>
+      <ellipse cx="80" cy="152" rx="40" ry="4" fill="#23434a" opacity=".12"/>
+      <g class="fig">${p.x ? path(p.x, '#6b7a99', 4) : ''}${path(p.l, skin, 9)}${path(p.s, SHORTS[w], 13)}${path(p.f, SHOE, 6)}
+        ${torso}${path(p.a, skin, 7)}
+        <circle cx="${hx}" cy="${hy}" r="10" fill="${skin}"/>${hairShape}</g></svg>`;
   }
   const put = (sel, html) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
   const add = (sel, html) => {
@@ -33,7 +44,7 @@
   [['home', 'stretch', '#3aa68c'], ['log', 'yoga', '#4a9fd0'], ['meals', 'stretch', '#d9972a'], ['flex', 'lift', '#e8775a'],
    ['diary', 'yoga', '#9a7cc4'], ['profile', 'run', '#3aa68c'], ['alerts', 'run', '#d46a8c']]
     .forEach(([id, pose, color]) => add(`#${id}-page .page-header`, figure(pose, color, '#ffffff')));
-  put('#chat-launcher', figure('stretch', '#3aa68c', '#dff3ec') + '<span>Ask AI</span>');
+  put('#chat-launcher', figure('stretch', '#3aa68c', '#dff3ec', true) + '<span>Ask AI</span>');
 
   // logo shows the name only
   document.querySelectorAll('.logo-btn').forEach(el => {
@@ -57,17 +68,16 @@
   const waves = 'M0 600 V500 Q125 450 250 500 T500 500 T750 500 T1000 500 V600Z';
   const leaf = (x, y, r) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0 Q60 -70 150 0 Q60 70 0 0Z"/>`;
   const ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="url(#ID)" stroke-width="10"/>`;
-  const man = (pose, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="${BODY[pose][0]}" fill="none" stroke="url(#ID)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${BODY[pose][1]}" cy="${BODY[pose][2]}" r="11"/></g>`;
 
   const PAGES = {
-    'auth-view': ['#f08a5d', '#3aa6c4', `<circle cx="800" cy="190" r="110"/><path d="${hills}"/>` + man('run', 70, 270, 2)],
-    'home-page': ['#f4a259', '#2e9e8f', `<circle cx="820" cy="470" r="150"/><path d="${hills}"/>` + man('yoga', 680, 190, 2)],
-    'log-page': ['#3a86c8', '#5fd0b8', `<path d="${waves}"/><path d="M880 90 Q960 200 880 240 Q800 200 880 90Z"/>` + man('stretch', 700, 220, 2)],
+    'auth-view': ['#f08a5d', '#3aa6c4', `<circle cx="800" cy="190" r="110"/><path d="${hills}"/>`],
+    'home-page': ['#f4a259', '#2e9e8f', `<circle cx="820" cy="470" r="150"/><path d="${hills}"/>`],
+    'log-page': ['#3a86c8', '#5fd0b8', `<path d="${waves}"/><path d="M880 90 Q960 200 880 240 Q800 200 880 90Z"/>`],
     'meals-page': ['#7bbf5a', '#f2b134', leaf(700, 520, -40) + leaf(760, 560, -5) + leaf(690, 450, -85) + ring(860, 200, 90)],
-    'flex-page': ['#e4572e', '#7b5ea7', `<path d="${peaks}"/>` + man('run', 680, 90, 2)],
-    'diary-page': ['#5b5fc7', '#c77dbb', `<path d="M860 80 A100 100 0 1 0 940 230 A80 80 0 1 1 860 80Z"/><path d="${hills}"/>` + man('yoga', 90, 240, 1.7)],
-    'profile-page': ['#1f8a70', '#4aa3df', [0, 1, 2, 3, 4].map(i => `<rect x="${620 + i * 70}" y="${500 - i * 70}" width="45" height="${100 + i * 70}" rx="20"/>`).join('') + man('lift', 80, 270, 2)],
-    'alerts-page': ['#e56b8c', '#f6a65a', [70, 140, 210, 280].map(r => ring(850, 480, r)).join('') + man('stretch', 770, 330, 1.6)]
+    'flex-page': ['#e4572e', '#7b5ea7', `<path d="${peaks}"/>`],
+    'diary-page': ['#5b5fc7', '#c77dbb', `<path d="M860 80 A100 100 0 1 0 940 230 A80 80 0 1 1 860 80Z"/><path d="${hills}"/>`],
+    'profile-page': ['#1f8a70', '#4aa3df', [0, 1, 2, 3, 4].map(i => `<rect x="${620 + i * 70}" y="${500 - i * 70}" width="45" height="${100 + i * 70}" rx="20"/>`).join('')],
+    'alerts-page': ['#e56b8c', '#f6a65a', [70, 140, 210, 280].map(r => ring(850, 480, r)).join('')]
   };
   Object.entries(PAGES).forEach(([id, [a, b, art]]) => {
     const el = document.getElementById(id);
