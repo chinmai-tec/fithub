@@ -133,6 +133,15 @@
         }));
     }
 
+    // Keep the quote + mood widgets on the home page every time it is drawn
+    // (page reload, picking a goal, coming back from another page), not only after login.
+    const _renderHome = renderHome;
+    renderHome = function() {
+        _renderHome();
+        renderExtras();
+    };
+    if (typeof currentUser !== 'undefined' && currentUser && !document.getElementById('home-page').classList.contains('hidden')) renderExtras();
+
     // ---------- Floating quick-action button ----------
     const fab = document.createElement('div');
     fab.className = 'fab-wrap';
