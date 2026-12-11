@@ -284,6 +284,9 @@ function selectGoal(g) {
     currentUser.goal = g;
     persistCurrentUser();
     renderHome();
+    // jump to the quick targets as soon as a goal is picked
+    const targets = $('home-goal-title').closest('.card');
+    if (targets) setTimeout(() => targets.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
 }
 
 function renderHome() {
