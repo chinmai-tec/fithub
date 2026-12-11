@@ -167,7 +167,7 @@
 
   const PAGES = {
     'auth-view': ['#f08a5d', '#3aa6c4', `<circle cx="800" cy="190" r="110"/><path d="${hills}"/>`],
-    'home-page': ['#f4a259', '#2e9e8f', `<circle cx="820" cy="470" r="150"/><path d="${hills}"/>`],
+    'home-page': ['#2e9e8f', '#8fd3a9', `<circle cx="820" cy="470" r="150"/><path d="${hills}"/>`],
     'log-page': ['#3a86c8', '#5fd0b8', `<path d="${waves}"/><path d="M880 90 Q960 200 880 240 Q800 200 880 90Z"/>`],
     'meals-page': ['#7bbf5a', '#f2b134', leaf(700, 520, -40) + leaf(760, 560, -5) + leaf(690, 450, -85) + ring(860, 200, 90)],
     'flex-page': ['#e4572e', '#7b5ea7', `<path d="${peaks}"/>`],
