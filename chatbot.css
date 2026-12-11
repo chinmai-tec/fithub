@@ -262,7 +262,20 @@
     cursor: not-allowed;
 }
 
+/* when the + menu is open, slide Ask AI to the left of the + button */
+.chat-wrap {
+    transition: right .25s ease, bottom .25s ease;
+}
+body:has(.fab-wrap.open) .chat-wrap:not(.open) {
+    right: 96px;
+    bottom: 24px;
+}
+
 @media (max-width: 920px) {
+    body:has(.fab-wrap.open) .chat-wrap:not(.open) {
+        right: 78px;
+        bottom: 92px;
+    }
     .chat-wrap {
         right: 14px;
         bottom: 160px;
