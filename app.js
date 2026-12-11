@@ -457,6 +457,40 @@ function initLogForms() {
     });
 }
 
+/* YouTube video for each recipe: the card shows its thumbnail and 'Watch Recipe' opens it */
+const MEAL_VIDEOS = {
+    "Paneer Peanut Rice Bowl": 'gcf2imYYoxA',
+    "Oats Banana Peanut Butter Shake": '21EAfzDZXgQ',
+    "Soya Chunk Pulao": 'xgQcisgUngA',
+    "Rajma Chawal with Curd": 'M_ncAJhIaIU',
+    "Besan Chilla with Paneer": 'gnuyZJm40mQ',
+    "Chicken Rice Bowl": '6zTz9jGkOY0',
+    "Egg Bhurji with 4 Rotis": '46sH5PKAQQs',
+    "Boiled Eggs & Banana Plate": '9CMXjMtDJx0',
+    "Chicken Curry with Rice": 'oH7CjBCRKwo',
+    "Egg Fried Rice Power Bowl": 'iv1frVobFeQ',
+    "Moong Dal Chilla": '7h_1mg7FJek',
+    "Paneer Bhurji with Roti": 'KgW--wj5iBM',
+    "Soya Chunk Salad Bowl": 'Z9A1b6Lxn-s',
+    "Oats Veg Upma": '7TyTroSBM-A',
+    "Sprouts Chaat with Curd": '4owPsK30qIQ',
+    "Egg White Veg Omelette": 'iVZHQKeVRek',
+    "Grilled Chicken Salad": 'ZEYfS3ReDgo',
+    "Chicken Soup Bowl": '1p_W2t4UI2g',
+    "Boiled Egg Chaat": 'JRMmOmAw_II',
+    "Tandoori-Style Chicken with Roti": 'atcMGT4643U',
+    "Veg Poha with Peanuts": 'gpiVrSPyC08',
+    "Dal Rice with Sabzi": 'isyuF21qpUY',
+    "Curd Oats Banana Bowl": 'RPLZ-UyKCKM',
+    "Paneer Veg Wrap": 'cs4Sb2kBjnQ',
+    "Idli Sambar": 'A07gtAsWCrY',
+    "Egg Sandwich": '3pXwTnQTVw4',
+    "Chicken Veg Stir Fry with Rice": 'bz0X1P_rs40',
+    "Egg Curry with Roti": '8QH3m3gptJQ',
+    "Chicken Sandwich": 'WXAP_xtCo8Q',
+    "Masala Omelette & Toast": 'QzuXzLtYUpE'
+};
+
 /* ====================== MEALS ====================== */
 function setDietType(t) {
     dietType = t;
@@ -483,10 +517,10 @@ function renderMeals() {
     shownMeals = list;
     $('meals-grid').innerHTML = list.length ? list.map((x, i) => {
         const [name, emoji, kcal, prot, ings] = x.m;
-        const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' recipe');
-        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const vid = MEAL_VIDEOS[name];
+        const yt = vid ? 'https://www.youtube.com/watch?v=' + vid : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' recipe');
         return '<div class="meal-card"><div class="meal-img-wrap" style="position:relative;display:grid;place-items:center;font-size:4.5rem;background:linear-gradient(135deg,#e6f5ec,#fff1e8)">' + emoji +
-            '<img src="images/meals/' + slug + '.jpg" alt="' + esc(name) + '" loading="lazy" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' +
+            (vid ? '<a href="' + yt + '" target="_blank" rel="noopener" aria-label="Watch ' + esc(name) + ' recipe" style="position:absolute;inset:0"><img src="https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg" alt="' + esc(name) + '" loading="lazy" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block"></a>' : '') +
             '<span class="meal-badge">' + (x.type === 'veg' ? '🟢 Veg' : '🔴 Non-Veg') + '</span>' +
             (x.match !== null ? '<span class="match-badge">' + x.match + '% match</span>' : '') + '</div>' +
             '<div class="meal-body"><div><h3>' + esc(name) + '</h3><div class="meal-macros"><span>🔥 ' + kcal + ' kcal</span><span>💪 ' + prot + ' g protein</span></div>' +
