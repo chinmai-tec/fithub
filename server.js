@@ -27,31 +27,22 @@ const ROOT = fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : pat
 const PORT = process.env.PORT || 5500;
 const API_KEY = process.env.GEMINI_API_KEY;
 const BASE = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
-let MODEL = process.env.GEMINI_MODEL && process.env.GEMINI_MODEL !== 'auto' ? process.env.GEMINI_MODEL : '';
+// Models are tried in this order. All use the same GEMINI_API_KEY.
+// Neon needs billing enabled on the key's project; without it, it is skipped.
+// Set GEMINI_MODEL on Render only if you want a different model to go first.
+const MODELS = [...new Set([
+  process.env.GEMINI_MODEL !== 'auto' && process.env.GEMINI_MODEL,
+  'gemini-4-hydrogen',
+  'gemini-4-neon',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite'
+].filter(Boolean))];
 
-// Ask Google which models this key can use, ranked: newest flash first, then flash-lite, then pro.
-async function listModels() {
-  const r = await fetch(`${BASE}/v1beta/models?pageSize=200`, { headers: { 'x-goog-api-key': API_KEY } });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('ListModels ' + r.status + ' ' + ((d.error && d.error.message) || ''));
-  const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-  const ok = (d.models || [])
-    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-    .map(m => m.name.replace(/^models\//, ''))
-    .filter(n => /^gemini-/.test(n) && !/(image|tts|live|audio|embedding|robotics|computer|native|preview-\d{2}-\d{2}|exp)/i.test(n));
-  const score = n => ver(n) * 10 + (/flash(?!-lite)/.test(n) ? 3 : /flash-lite/.test(n) ? 2 : /pro/.test(n) ? 1 : 0) - (/preview/.test(n) ? 0.5 : 0);
-  ok.sort((a, b) => score(b) - score(a));
-  if (!ok.length) throw new Error('No Gemini model available for this key');
-  return ok;
-}
-let MODEL_LIST = null;
-async function getModels() {
-  if (!MODEL_LIST) {
-    const found = await listModels();
-    MODEL_LIST = (MODEL ? [MODEL] : []).concat(found.filter(n => n !== MODEL));
-    console.log('Gemini models (in order of use):', MODEL_LIST.slice(0, 5).join(', '));
-  }
-  return MODEL_LIST;
+// Gemini 3 and 4 "think" before answering, and thinking counts toward the output limit.
+function buildPayload(model, system, contents) {
+  const generationConfig = { maxOutputTokens: 8192 };
+  if (/^gemini-[34]/.test(model)) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+  return JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -118,54 +109,31 @@ async function handleChat(req, res) {
   if (bits.length) system += `\n\nUser profile (use only when relevant): ${bits.join(', ')}.`;
 
   try {
-    const models = await getModels();
-    const payload = JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents,
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1500 }
-    });
-    let r, lastErr, tried = 0;
-    // Try up to 4 models. Overloaded (503/500/429) or missing (404) -> move on to the next model.
-    for (let i = 0; i < models.length && tried < 4; i++) {
-      const m = models[i];
-      tried++;
-      let resp = null;
-      for (let attempt = 1; attempt <= 2 && !resp; attempt++) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
-        try {
-          resp = await fetch(`${BASE}/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
-            body: payload,
-            signal: ctrl.signal
-          });
-        } catch (err) {
-          lastErr = err;
-          console.error(`${m} attempt ${attempt} failed: ${err.message}` + (err.cause ? ` -> ${err.cause.code || ''}` : ''));
-          if (err.name !== 'AbortError') await sleep(500);
-        } finally { clearTimeout(timer); }
-      }
-      if (!resp) continue;
-      r = resp;
-      if (r.ok) { if (i > 0) console.log(`Answered with fallback model ${m}`); break; }
-      if (r.status === 404) { console.log(`Model "${m}" not found, skipping.`); continue; }
-      if (r.status === 503 || r.status === 500 || r.status === 429) {
-        console.log(`Model "${m}" busy (${r.status}), trying next model...`);
-        if (i === 0 && r.status === 503) await sleep(600);
-        continue;
-      }
-      break; // 400/403 etc: a different model will not help
+    let data, status = 0, reason = '', lastErr;
+    for (const m of MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30000);
+      try {
+        const r = await fetch(`${BASE}/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
+          body: buildPayload(m, system, contents),
+          signal: ctrl.signal
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) { data = d; console.log(`Answered by ${m}`); break; }
+        status = r.status;
+        reason = (d.error && d.error.message) || 'unknown error';
+        console.error(`${m} failed (${status}): ${reason.slice(0, 300)}`);
+      } catch (err) {
+        lastErr = err;
+        console.error(`${m} failed: ${err.message}`);
+      } finally { clearTimeout(timer); }
     }
-    if (!r) throw lastErr || new Error('no response');
-    const data = await r.json().catch(() => ({}));
 
-    if (!r.ok) {
-      console.error('Gemini error', r.status, JSON.stringify(data).slice(0, 400));
-      if (r.status === 429) return sendJson(res, 429, { error: 'AI is busy right now (free-tier limit). Try again in a minute.' });
-      if (r.status === 400 || r.status === 403) return sendJson(res, 502, { error: 'Google rejected the request (' + r.status + '): ' + ((data.error && data.error.message) || 'check GEMINI_API_KEY') });
-      if (r.status === 503 || r.status === 500) return sendJson(res, 503, { error: 'Google AI is very busy right now. Please send your question again in a few seconds.' });
-      return sendJson(res, 502, { error: 'AI service error ' + r.status + ': ' + ((data.error && data.error.message) || 'please try again') });
+    if (!data) {
+      if (!status) throw lastErr || new Error('no response');
+      return sendJson(res, status === 429 ? 429 : 502, { error: `All AI models failed. Last error ${status}: ${reason.slice(0, 200)}` });
     }
 
     const cand = data.candidates && data.candidates[0];
