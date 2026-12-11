@@ -49,7 +49,9 @@ input,select,textarea{border-radius:14px}
 
 /* mature, light finish */
 :root{--bg:#f7fbff}
-body{background:linear-gradient(160deg,#f0faf6,#f7fbff 45%,#fff6f2)}
+/* page background: cool mint to soft white only, no peach/orange tint on the right */
+body{background:linear-gradient(160deg,#eef8f4,#f4fbf8 50%,#f1f8f5)}
+.kinetic-card{background:linear-gradient(155deg,#e6f5ee,#fff 60%);border-color:rgba(33,122,91,.25)}
 #card-bulk{background:#fff1cc}#card-cut{background:#ffe3da}#card-shape{background:#dcf4f0}
 .goal-card.selected{border-color:#5aa991}
 .goal-icon svg{width:180px;height:180px}
