@@ -47,22 +47,36 @@ input,select,textarea{border-radius:14px}
 .chat-head{background:#17423f}
 .chat-msg.user{background:#217a5b;color:#fff}
 
-/* character motion */
-.ch *{transform-box:view-box}
-.ch .body{animation:bob 2.4s ease-in-out infinite}
-.ch .eyes{transform-origin:60px 34px;animation:blink 4s infinite}
-.ch .al{transform-origin:45px 60px}.ch .ar{transform-origin:75px 60px}
-.ch .ll{transform-origin:52px 84px}.ch .lr{transform-origin:68px 84px}
-.lift .al,.lift .ar{animation:press 1.6s ease-in-out infinite}
-.run .al,.run .lr{animation:swing .7s ease-in-out infinite alternate}
-.run .ar,.run .ll{animation:swing .7s ease-in-out infinite alternate-reverse}
-.wave .ar{animation:wave 1s ease-in-out infinite alternate}
-.yoga .body{animation:breathe 4s ease-in-out infinite;transform-origin:60px 90px}
-@keyframes bob{50%{transform:translateY(-4px)}}
-@keyframes blink{94%{transform:scaleY(.1)}}
-@keyframes press{50%{transform:translateY(-9px)}}
-@keyframes swing{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
-@keyframes wave{from{transform:rotate(-8deg)}to{transform:rotate(22deg)}}
-@keyframes breathe{50%{transform:scale(1.05)}}
-@media(max-width:600px){.page>.page-header .buddy{margin:auto}.buddy svg{width:105px;height:105px}}
-@media(prefers-reduced-motion:reduce){.ch *{animation:none!important}}
+/* mature, light finish */
+:root{--bg:#f7fbff}
+body{background:linear-gradient(160deg,#f0faf6,#f7fbff 45%,#fff6f2)}
+#card-bulk{background:#fff1cc}#card-cut{background:#ffe3da}#card-shape{background:#dcf4f0}
+.goal-card.selected{border-color:#5aa991}
+.goal-icon svg{width:180px;height:180px}
+.buddy svg{width:140px;height:140px;display:block}
+.page>.page-header,.page>header.page-header{border-radius:22px}
+.nav-item.active{background:#dff3ec;color:#17423f}
+.nav-item span:first-child{border-radius:50%}
+.tab-btn.active,.goal-card.selected .select-pill{background:#2f7f68;color:#fff}
+
+/* name-only logo with a custom frame */
+.logo-btn{display:inline-flex;flex-direction:column;align-items:center;padding:8px 20px 4px;letter-spacing:.14em;font-weight:900;border:3px solid transparent;border-radius:26px 6px 26px 6px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#6fcbb0,#8fc1f2,#ffab93) border-box;box-shadow:5px 5px 0 #dff3ec}
+.logo-btn::after{content:"";width:100%;min-width:90px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6H36L42 1L50 11L56 3L60 6H100' fill='none' stroke='%23ee8b6f' stroke-width='1.6'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+.chat-launcher{background:#fff;color:#17423f;border:2px solid #9fd8c6}
+.chat-launcher svg{background:#dff3ec}
+.chat-head{background:#dff3ec;color:#17423f}
+.chat-head *{color:#17423f}
+
+/* calm motion */
+.ch .fig{animation:breathe 4s ease-in-out infinite}
+.ch.run .fig{animation:stride 1.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-2px)}}
+@keyframes stride{50%{transform:translate(3px,-3px)}}
+@media(max-width:600px){.page>.page-header .buddy{margin:auto}.buddy svg{width:110px;height:110px}}
+@media(prefers-reduced-motion:reduce){.ch .fig{animation:none!important}}
+
+/* translucent page watermarks */
+.wm{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2}
+.wm svg{width:100%;height:100%}
+#flexCanvas{max-width:100%;height:auto;border-radius:20px}
