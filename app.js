@@ -484,7 +484,9 @@ function renderMeals() {
     $('meals-grid').innerHTML = list.length ? list.map((x, i) => {
         const [name, emoji, kcal, prot, ings] = x.m;
         const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' recipe');
-        return '<div class="meal-card"><div class="meal-img-wrap" style="display:grid;place-items:center;font-size:4.5rem;background:linear-gradient(135deg,#e6f5ec,#fff1e8)">' + emoji +
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        return '<div class="meal-card"><div class="meal-img-wrap" style="position:relative;display:grid;place-items:center;font-size:4.5rem;background:linear-gradient(135deg,#e6f5ec,#fff1e8)">' + emoji +
+            '<img src="images/meals/' + slug + '.jpg" alt="' + esc(name) + '" loading="lazy" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' +
             '<span class="meal-badge">' + (x.type === 'veg' ? '🟢 Veg' : '🔴 Non-Veg') + '</span>' +
             (x.match !== null ? '<span class="match-badge">' + x.match + '% match</span>' : '') + '</div>' +
             '<div class="meal-body"><div><h3>' + esc(name) + '</h3><div class="meal-macros"><span>🔥 ' + kcal + ' kcal</span><span>💪 ' + prot + ' g protein</span></div>' +
