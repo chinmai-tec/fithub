@@ -73,6 +73,8 @@ body{background:linear-gradient(160deg,#eef8f4,#f4fbf8 50%,#f1f8f5)}
 
 .chat-launcher{background:#fff;color:#17423f;border:2px solid #9fd8c6}
 .chat-launcher svg{background:#dff3ec}
+/* Ask AI glow: soft mint, stays within ~0.5 cm (about 19px) of the button on every side */
+.chat-launcher{box-shadow:0 0 12px 5px rgba(63,184,138,.3)}
 .chat-head{background:#dff3ec;color:#17423f}
 .chat-head *{color:#17423f}
 
