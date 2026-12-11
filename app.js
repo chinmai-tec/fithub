@@ -491,6 +491,74 @@ const MEAL_VIDEOS = {
     "Masala Omelette & Toast": 'QzuXzLtYUpE'
 };
 
+
+/* Clean flat food pictures for the meal cards: just the dish on a plate, no people, no text, no watermarks.
+   (Replaces the YouTube thumbnails, which often show presenters and channel logos.) */
+const FOOD_INK = '#17423f';
+function foodKind(name, emoji) {
+    const n = name.toLowerCase();
+    if (n.includes('idli')) return 'idli';
+    if (n.includes('soup')) return 'soup';
+    if (n.includes('omelette') || n.includes('bhurji') && n.includes('egg')) return 'omelette';
+    if (n.includes('sandwich')) return 'sandwich';
+    if (n.includes('wrap')) return 'wrap';
+    if (n.includes('shake')) return 'shake';
+    if (n.includes('chilla')) return 'chilla';
+    if (n.includes('salad') || n.includes('sprouts')) return 'salad';
+    if (n.includes('oats') || n.includes('curd') && n.includes('bowl')) return 'oats';
+    if (n.includes('tandoori') || n.includes('grilled')) return 'chicken';
+    if (n.includes('curry') || n.includes('rajma')) return 'curry';
+    if (n.includes('boiled egg') || n.includes('eggs')) return 'eggs';
+    if (n.includes('paneer bhurji')) return 'bhurji';
+    return 'rice';
+}
+function foodArt(name, emoji) {
+    const k = foodKind(name, emoji);
+    const bg = { idli: '#e6f5ec', soup: '#ffeab8', omelette: '#fff1cc', sandwich: '#ffe3da', wrap: '#e6f5ec', shake: '#eadff8', chilla: '#fff1cc', salad: '#dff3e6', oats: '#eadff8', chicken: '#ffe3da', curry: '#ffeab8', eggs: '#d5f0ee', bhurji: '#ffeab8', rice: '#d5f0ee' }[k];
+    const plate = (cx, cy, rx, ry) => '<ellipse cx="' + cx + '" cy="' + (cy + 5) + '" rx="' + rx + '" ry="' + ry + '" fill="#17423f" opacity=".1"/><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="#fff"/><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + (rx - 12) + '" ry="' + (ry - 8) + '" fill="#f1f8f5"/>';
+    const bowl = (col, rim) => '<ellipse cx="160" cy="146" rx="88" ry="8" fill="#17423f" opacity=".1"/><path d="M72 84 H248 Q244 150 160 150 Q76 150 72 84Z" fill="' + col + '"/><ellipse cx="160" cy="84" rx="88" ry="16" fill="' + rim + '"/>';
+    let o = '';
+    if (k === 'rice' || k === 'curry') {
+        const food = k === 'rice' ? '#fffdf5' : '#e9852f';
+        o = bowl('#217a5b', '#2f8f6b') + '<ellipse cx="160" cy="84" rx="78" ry="12" fill="' + food + '"/>' +
+            (k === 'rice'
+                ? '<ellipse cx="160" cy="70" rx="52" ry="22" fill="#fffdf5"/><rect x="138" y="52" width="18" height="14" rx="4" fill="#f2b134"/><rect x="164" y="48" width="18" height="14" rx="4" fill="#f2b134"/><circle cx="196" cy="70" r="7" fill="#6dbb6a"/><circle cx="120" cy="74" r="7" fill="#6dbb6a"/><circle cx="182" cy="80" r="6" fill="#e5533d"/>'
+                : '<ellipse cx="160" cy="82" rx="64" ry="9" fill="#d9583a"/><circle cx="130" cy="82" r="9" fill="#a3411f"/><circle cx="170" cy="80" r="9" fill="#a3411f"/><circle cx="200" cy="84" r="7" fill="#f2b134"/>');
+    } else if (k === 'soup') {
+        o = bowl('#d9583a', '#e5714f') + '<ellipse cx="160" cy="84" rx="78" ry="12" fill="#f2b134"/><circle cx="135" cy="82" r="7" fill="#fff1cc"/><circle cx="165" cy="85" r="8" fill="#e9a97c"/><circle cx="190" cy="81" r="6" fill="#6dbb6a"/>';
+    } else if (k === 'oats') {
+        o = bowl('#8e6bbf', '#a68acf') + '<ellipse cx="160" cy="84" rx="78" ry="12" fill="#fff6e0"/><circle cx="130" cy="80" r="11" fill="#f9dc6a"/><circle cx="162" cy="84" r="11" fill="#f9dc6a"/><circle cx="194" cy="80" r="11" fill="#f9dc6a"/><circle cx="150" cy="76" r="4" fill="#c9507a"/><circle cx="178" cy="78" r="4" fill="#c9507a"/>';
+    } else if (k === 'salad') {
+        o = bowl('#2f8f6b', '#3aa27b') + '<ellipse cx="160" cy="80" rx="82" ry="22" fill="#6dbb6a"/><ellipse cx="130" cy="68" rx="26" ry="12" fill="#8fd18a"/><ellipse cx="190" cy="70" rx="26" ry="12" fill="#8fd18a"/><circle cx="150" cy="72" r="9" fill="#e5533d"/><circle cx="178" cy="66" r="8" fill="#e5533d"/><circle cx="162" cy="82" r="7" fill="#f9dc6a"/><circle cx="205" cy="82" r="6" fill="#fff1cc"/>';
+    } else if (k === 'shake') {
+        o = '<ellipse cx="160" cy="152" rx="46" ry="7" fill="#17423f" opacity=".1"/><path d="M118 40 H202 L192 148 Q160 158 128 148Z" fill="#fff" stroke="' + FOOD_INK + '" stroke-width="3"/><path d="M122 66 H198 L190 144 Q160 152 130 144Z" fill="#f2d49b"/><path d="M122 66 H198 L196 78 Q160 90 124 78Z" fill="#fff6e0"/><rect x="170" y="14" width="8" height="70" rx="4" fill="#d9583a" transform="rotate(12 174 50)"/><circle cx="150" cy="106" r="8" fill="#f9dc6a" opacity=".9"/><circle cx="176" cy="122" r="7" fill="#f9dc6a" opacity=".9"/>';
+    } else if (k === 'chilla') {
+        o = plate(160, 100, 104, 42) + '<ellipse cx="160" cy="104" rx="64" ry="22" fill="#d9a54a"/><ellipse cx="160" cy="96" rx="64" ry="22" fill="#e8bd62"/><ellipse cx="160" cy="88" rx="64" ry="22" fill="#f2cf7f"/><circle cx="140" cy="86" r="6" fill="#6dbb6a"/><circle cx="170" cy="82" r="6" fill="#e5533d"/><circle cx="184" cy="92" r="5" fill="#6dbb6a"/><rect x="148" y="92" width="14" height="10" rx="3" fill="#fff6e0"/>';
+    } else if (k === 'omelette' || k === 'eggs') {
+        if (k === 'omelette') {
+            o = plate(160, 100, 104, 42) + '<path d="M96 100 Q100 66 160 66 Q220 66 224 100 Q220 124 160 124 Q100 124 96 100Z" fill="#f9dc6a"/><path d="M110 98 Q160 70 210 98 Q160 112 110 98Z" fill="#f2c94c"/><circle cx="140" cy="94" r="5" fill="#6dbb6a"/><circle cx="172" cy="90" r="5" fill="#e5533d"/><circle cx="190" cy="102" r="4" fill="#6dbb6a"/><rect x="232" y="84" width="46" height="30" rx="8" fill="#e8bd62" transform="rotate(-8 255 99)"/>';
+        } else {
+            const egg = x => '<ellipse cx="' + x + '" cy="96" rx="30" ry="40" fill="#fff"/><ellipse cx="' + x + '" cy="102" rx="14" ry="18" fill="#f9c846"/>';
+            o = plate(160, 100, 104, 42) + egg(120) + egg(176) + '<path d="M214 86 q22 -12 40 4 q-4 22 -36 20Z" fill="#f9dc6a"/><circle cx="240" cy="94" r="3" fill="#a3411f"/>';
+        }
+    } else if (k === 'sandwich') {
+        const tri = (x, y) => '<path d="M' + x + ' ' + (y + 54) + ' L' + (x + 62) + ' ' + y + ' L' + (x + 124) + ' ' + (y + 54) + 'Z" fill="#f2cf7f"/><path d="M' + (x + 8) + ' ' + (y + 54) + ' L' + (x + 62) + ' ' + (y + 12) + ' L' + (x + 116) + ' ' + (y + 54) + 'Z" fill="#6dbb6a"/><path d="M' + (x + 16) + ' ' + (y + 54) + ' L' + (x + 62) + ' ' + (y + 20) + ' L' + (x + 108) + ' ' + (y + 54) + 'Z" fill="#e5533d"/><path d="M' + (x + 24) + ' ' + (y + 54) + ' L' + (x + 62) + ' ' + (y + 28) + ' L' + (x + 100) + ' ' + (y + 54) + 'Z" fill="#fff1cc"/>';
+        o = plate(160, 106, 112, 46) + tri(98, 56) + '<rect x="98" y="108" width="124" height="14" rx="6" fill="#e8bd62"/>';
+    } else if (k === 'wrap') {
+        o = plate(160, 104, 108, 44) + '<rect x="92" y="70" width="136" height="48" rx="24" fill="#f2cf7f"/><ellipse cx="228" cy="94" rx="14" ry="24" fill="#fff6e0"/><circle cx="228" cy="90" r="6" fill="#6dbb6a"/><circle cx="226" cy="100" r="5" fill="#e5533d"/><path d="M100 84 H210" stroke="#d9a54a" stroke-width="3" opacity=".5"/>';
+    } else if (k === 'chicken') {
+        const leg = (x, y, r) => '<g transform="rotate(' + r + ' ' + x + ' ' + y + ')"><rect x="' + (x - 6) + '" y="' + y + '" width="12" height="46" rx="6" fill="#fff6e0"/><ellipse cx="' + x + '" cy="' + y + '" rx="26" ry="32" fill="#d9783a"/><ellipse cx="' + (x - 8) + '" cy="' + (y - 10) + '" rx="8" ry="12" fill="#e89a58"/></g>';
+        o = plate(160, 106, 112, 46) + leg(126, 64, -20) + leg(186, 60, 18) + '<circle cx="232" cy="110" r="10" fill="#6dbb6a"/><circle cx="92" cy="112" r="9" fill="#e5533d"/>';
+    } else if (k === 'idli') {
+        const idli = x => '<ellipse cx="' + x + '" cy="90" rx="30" ry="22" fill="#e3dcc6"/><ellipse cx="' + x + '" cy="82" rx="30" ry="20" fill="#f6f1e1"/><ellipse cx="' + x + '" cy="76" rx="20" ry="9" fill="#fffdf5"/>';
+        o = plate(160, 104, 112, 46) + idli(116) + idli(172) + '<path d="M206 108 a26 14 0 1 0 50 0z" fill="#d9783a"/><ellipse cx="231" cy="108" rx="25" ry="7" fill="#e89a58"/>';
+    } else if (k === 'bhurji') {
+        o = plate(160, 102, 112, 46) + '<path d="M92 104 Q96 70 150 72 Q196 70 208 100 Q198 126 150 126 Q100 126 92 104Z" fill="#f2c94c"/><circle cx="130" cy="94" r="6" fill="#e5533d"/><circle cx="160" cy="88" r="5" fill="#6dbb6a"/><circle cx="178" cy="106" r="6" fill="#e5533d"/><circle cx="224" cy="96" r="30" fill="#e8bd62"/><circle cx="224" cy="96" r="22" fill="#f2cf7f"/>';
+    }
+    return '<svg viewBox="0 0 320 175" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(name) + '" style="width:100%;height:100%;display:block">' +
+        '<rect width="320" height="175" fill="' + bg + '"/><rect y="132" width="320" height="43" fill="#fff" opacity=".5"/>' + o + '</svg>';
+}
+
 /* ====================== MEALS ====================== */
 function setDietType(t) {
     dietType = t;
@@ -519,8 +587,8 @@ function renderMeals() {
         const [name, emoji, kcal, prot, ings] = x.m;
         const vid = MEAL_VIDEOS[name];
         const yt = vid ? 'https://www.youtube.com/watch?v=' + vid : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' recipe');
-        return '<div class="meal-card"><div class="meal-img-wrap" style="position:relative;display:grid;place-items:center;font-size:4.5rem;background:linear-gradient(135deg,#e6f5ec,#fff1e8)">' + emoji +
-            (vid ? '<a href="' + yt + '" target="_blank" rel="noopener" aria-label="Watch ' + esc(name) + ' recipe" style="position:absolute;inset:0"><img src="https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg" alt="' + esc(name) + '" loading="lazy" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block"></a>' : '') +
+        return '<div class="meal-card"><div class="meal-img-wrap" style="position:relative">' + foodArt(name, emoji) +
+            (vid ? '<a href="' + yt + '" target="_blank" rel="noopener" aria-label="Watch ' + esc(name) + ' recipe video" style="position:absolute;inset:0"><span style="position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:#217a5b;color:#fff;display:grid;place-items:center;font-size:.9rem;box-shadow:0 4px 10px rgba(23,66,63,.25)">▶</span></a>' : '') +
             '<span class="meal-badge">' + (x.type === 'veg' ? '🟢 Veg' : '🔴 Non-Veg') + '</span>' +
             (x.match !== null ? '<span class="match-badge">' + x.match + '% match</span>' : '') + '</div>' +
             '<div class="meal-body"><div><h3>' + esc(name) + '</h3><div class="meal-macros"><span>🔥 ' + kcal + ' kcal</span><span>💪 ' + prot + ' g protein</span></div>' +
