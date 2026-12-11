@@ -1,0 +1,727 @@
+/* FitHub app.js: core logic (auth, goals, daily log, meals, flex, diary, profile, reminders).
+   MUST be loaded BEFORE extras.js and chatbot.js. */
+
+const LS_USERS = 'fithub_users_v1';
+const LS_SESSION = 'fithub_session_v1';
+
+let currentUser = null;
+let pomoInterval = null;
+let pomoSeconds = 25 * 60;
+let chartRange = 7;
+let presentationMode = false;
+let dietType = 'veg';
+let calMonth = new Date();
+let selectedDiaryDate = null;
+let shownMeals = [];
+let charts = {};
+let inactivityTimer = null;
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const dateStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+function getTodayStr() { return dateStr(new Date()); }
+function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ====================== DATA ====================== */
+const GOAL_NAMES = { bulk: 'Bulking', cut: 'Cutting', shape: 'Getting in Shape' };
+
+const BLUEPRINTS = {
+    bulk: [
+        '🍽️ Eat 4–5 times a day. Add a late-night protein snack (milk, peanuts, eggs).',
+        '🏋️ Train each muscle group 2x a week and add weight or reps slowly.',
+        '😴 Sleep 8 hours. Muscles grow while you rest, not in the gym.',
+        '🥛 Add calories you can afford: peanut butter, banana shakes, ghee in dal.'
+    ],
+    cut: [
+        '🥗 Fill half your plate with veggies and keep protein high at every meal.',
+        '🚶 Aim for 8,000+ steps daily. Walk between classes and after dinner.',
+        '🚫 Skip sugary drinks, chips and fried canteen snacks. Choose fruit or sprouts.',
+        '🏋️ Keep lifting to hold on to muscle while the fat drops.'
+    ],
+    shape: [
+        '⚖️ Eat balanced meals: roti or rice, dal, sabzi, plus curd or eggs.',
+        '🏃 Move 30–45 minutes daily: sport, gym, cycling or a brisk campus walk.',
+        '💧 Keep a bottle on your desk and finish it before evening.',
+        '😴 Fix your sleep time. Even a 30-minute earlier bedtime helps.'
+    ]
+};
+
+// [name, emoji, kcal, protein g, ingredients]
+const MEALS = {
+    bulk: {
+        veg: [
+            ['Paneer Peanut Rice Bowl', '🍚', 650, 32, 'paneer,rice,peanuts,onion'],
+            ['Oats Banana Peanut Butter Shake', '🥤', 520, 22, 'oats,banana,milk,peanut butter'],
+            ['Soya Chunk Pulao', '🍛', 580, 36, 'soya,rice,peas,onion'],
+            ['Rajma Chawal with Curd', '🫘', 600, 24, 'rajma,rice,curd'],
+            ['Besan Chilla with Paneer', '🥞', 480, 28, 'besan,paneer,onion,curd']
+        ],
+        nonveg: [
+            ['Chicken Rice Bowl', '🍗', 700, 45, 'chicken,rice,onion,curd'],
+            ['Egg Bhurji with 4 Rotis', '🍳', 620, 34, 'eggs,wheat flour,onion,tomato'],
+            ['Boiled Eggs & Banana Plate', '🥚', 540, 30, 'eggs,banana,milk,peanuts'],
+            ['Chicken Curry with Rice', '🍲', 680, 42, 'chicken,rice,onion,tomato'],
+            ['Egg Fried Rice Power Bowl', '🍳', 640, 30, 'eggs,rice,peas,carrot']
+        ]
+    },
+    cut: {
+        veg: [
+            ['Moong Dal Chilla', '🥞', 320, 20, 'moong dal,onion,tomato,curd'],
+            ['Paneer Bhurji with Roti', '🧀', 380, 26, 'paneer,onion,tomato,wheat flour'],
+            ['Soya Chunk Salad Bowl', '🥗', 300, 30, 'soya,cucumber,tomato,lemon'],
+            ['Oats Veg Upma', '🥣', 290, 12, 'oats,carrot,peas,onion'],
+            ['Sprouts Chaat with Curd', '🌱', 260, 18, 'sprouts,curd,onion,tomato']
+        ],
+        nonveg: [
+            ['Egg White Veg Omelette', '🍳', 250, 26, 'eggs,onion,tomato,capsicum'],
+            ['Grilled Chicken Salad', '🥗', 350, 40, 'chicken,cucumber,tomato,lemon'],
+            ['Chicken Soup Bowl', '🍜', 280, 32, 'chicken,carrot,garlic,pepper'],
+            ['Boiled Egg Chaat', '🥚', 240, 19, 'eggs,onion,tomato,lemon'],
+            ['Tandoori-Style Chicken with Roti', '🍗', 420, 42, 'chicken,curd,wheat flour']
+        ]
+    },
+    shape: {
+        veg: [
+            ['Veg Poha with Peanuts', '🍚', 350, 10, 'poha,peanuts,onion,peas'],
+            ['Dal Rice with Sabzi', '🍛', 480, 18, 'dal,rice,carrot,peas'],
+            ['Curd Oats Banana Bowl', '🥣', 380, 16, 'oats,curd,banana'],
+            ['Paneer Veg Wrap', '🌯', 430, 22, 'paneer,wheat flour,capsicum,onion'],
+            ['Idli Sambar', '🍽️', 340, 12, 'idli,dal,carrot']
+        ],
+        nonveg: [
+            ['Egg Sandwich', '🥪', 370, 20, 'eggs,bread,tomato,onion'],
+            ['Chicken Veg Stir Fry with Rice', '🍛', 520, 38, 'chicken,rice,capsicum,carrot'],
+            ['Egg Curry with Roti', '🍲', 450, 24, 'eggs,wheat flour,onion,tomato'],
+            ['Chicken Sandwich', '🥪', 410, 30, 'chicken,bread,cucumber'],
+            ['Masala Omelette & Toast', '🍳', 330, 19, 'eggs,bread,onion']
+        ]
+    }
+};
+
+const SAMPLE_FEED = [
+    { id: 's1', name: 'Ananya R. (sample)', text: 'Hit 10k steps on campus today 🚶‍♀️', tier: 'Silver II', streak: 12, kudos: 7 },
+    { id: 's2', name: 'Rohit K. (sample)', text: 'Leg day done before the 9 AM lab 🦵', tier: 'Bronze III', streak: 5, kudos: 4 },
+    { id: 's3', name: 'Meghana S. (sample)', text: 'Slept 8 hrs, no all-nighter before internals 😴', tier: 'Gold I', streak: 21, kudos: 11 }
+];
+
+/* ====================== STORAGE ====================== */
+function loadUsers() { try { return JSON.parse(localStorage.getItem(LS_USERS) || '{}'); } catch (e) { return {}; } }
+function saveUsers(u) { localStorage.setItem(LS_USERS, JSON.stringify(u)); }
+function persistCurrentUser() {
+    if (!currentUser) return;
+    const u = loadUsers();
+    u[currentUser.usn.toLowerCase()] = currentUser;
+    saveUsers(u);
+}
+function normalizeUser(u) {
+    u.xp = u.xp || 0; u.goal = u.goal || 'shape'; u.activity = Number(u.activity) || 1.375;
+    u.logs = u.logs || {}; u.diary = u.diary || {}; u.bmiHistory = u.bmiHistory || [];
+    u.moods = u.moods || {}; u.feed = u.feed || []; u.kudos = u.kudos || {};
+    u.reminders = u.reminders || []; u.reminderInterval = u.reminderInterval || 8;
+    u.lastSeen = u.lastSeen || Date.now();
+    if (!u.bmiStart) u.bmiStart = calcBMI(u.weight, u.height);
+    return u;
+}
+
+/* ====================== HEALTH MATHS ====================== */
+function calcBMI(w, h) { return Math.round((w / Math.pow(h / 100, 2)) * 10) / 10; }
+function bmiCat(b) { return b < 18.5 ? 'Underweight' : b < 25 ? 'Normal' : b < 30 ? 'Overweight' : 'Obese'; }
+function getLevelFromXP(xp) { return Math.floor(xp / 100); }
+
+function getTargets() {
+    const u = currentUser;
+    const bmr = 10 * u.weight + 6.25 * u.height - 5 * u.age + (u.gender === 'male' ? 5 : -161);
+    let cals = bmr * u.activity;
+    if (u.goal === 'bulk') cals += 350;
+    if (u.goal === 'cut') cals -= 400;
+    cals = Math.max(1400, Math.round(cals / 10) * 10);
+    const perKg = { bulk: 1.8, cut: 2.0, shape: 1.4 }[u.goal];
+    return {
+        cals,
+        protein: Math.round(u.weight * perKg),
+        water: Math.max(2, Math.round(u.weight * 0.035 * 10) / 10)
+    };
+}
+
+function tierInfo(l) {
+    const R = ['I', 'II', 'III'];
+    if (l < 3) return { icon: '🔰', name: 'Rookie (Unranked)', short: 'Rookie', next: 'Reach Level 3 to unlock Bronze I Tier Badge!' };
+    const groups = [[3, '🥉', 'Bronze'], [6, '🥈', 'Silver'], [9, '🥇', 'Gold']];
+    for (let i = groups.length - 1; i >= 0; i--) {
+        const [min, icon, n] = groups[i];
+        if (l >= min && l < min + 3) {
+            const nm = n + ' ' + R[l - min];
+            const nextLvl = l + 1;
+            return { icon, name: nm, short: nm, next: 'Reach Level ' + nextLvl + ' to keep climbing!' };
+        }
+    }
+    return { icon: '💎', name: 'Platinum / Diamond', short: 'Diamond', next: 'Top tier reached. Keep the streak alive!' };
+}
+
+/* ====================== AUTH ====================== */
+function switchAuthTab(t) {
+    $('login-form').classList.toggle('hidden', t !== 'login');
+    $('register-form').classList.toggle('hidden', t !== 'register');
+    $('tab-login').classList.toggle('active', t === 'login');
+    $('tab-register').classList.toggle('active', t === 'register');
+}
+
+function startSession(user) {
+    currentUser = normalizeUser(user);
+    localStorage.setItem(LS_SESSION, currentUser.usn.toLowerCase());
+    persistCurrentUser();
+    $('auth-view').classList.add('hidden');
+    $('app-view').classList.remove('hidden');
+    selectedDiaryDate = getTodayStr();
+    calMonth = new Date();
+    $('log-date-picker').value = getTodayStr();
+    touch();
+    updateXPUI();
+    navigateTo('home-page');
+    startInactivityWatch();
+}
+
+function loginDemoUser() {
+    const users = loadUsers();
+    let u = users['demo001'];
+    if (!u) {
+        u = normalizeUser({ name: 'Demo Student', usn: 'DEMO001', email: 'demo@fithub.app', password: 'demo', age: 20, gender: 'male', height: 175, weight: 68 });
+    }
+    startSession(u);
+}
+
+function logout() {
+    persistCurrentUser();
+    localStorage.removeItem(LS_SESSION);
+    clearInterval(pomoInterval); pomoInterval = null; resetPomodoro();
+    clearInterval(inactivityTimer);
+    currentUser = null;
+    $('app-view').classList.add('hidden');
+    $('auth-view').classList.remove('hidden');
+}
+
+function initAuth() {
+    $('login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('login-id').value.trim().toLowerCase();
+        const pw = $('login-password').value;
+        const u = Object.values(loadUsers()).find(x => x.usn.toLowerCase() === id || (x.email || '').toLowerCase() === id);
+        if (!u || u.password !== pw) { $('login-error').textContent = 'Wrong ID or password.'; return; }
+        $('login-error').textContent = '';
+        startSession(u);
+    });
+    $('register-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const usn = $('reg-usn').value.trim(), email = $('reg-email').value.trim();
+        const users = loadUsers();
+        if (users[usn.toLowerCase()] || Object.values(users).some(x => (x.email || '').toLowerCase() === email.toLowerCase())) {
+            $('reg-error').textContent = 'That USN or email is already registered.'; return;
+        }
+        const u = normalizeUser({
+            name: $('reg-name').value.trim(), usn, email, password: $('reg-password').value,
+            age: Number($('reg-age').value), gender: $('reg-gender').value,
+            height: Number($('reg-height').value), weight: Number($('reg-weight').value)
+        });
+        $('reg-error').textContent = '';
+        startSession(u);
+    });
+}
+
+/* ====================== XP / UI ====================== */
+function addXP(points) {
+    currentUser.xp += points;
+    const lvl = getLevelFromXP(currentUser.xp);
+    for (let m = 3; m <= lvl; m += 3) {
+        if (!currentUser.bmiHistory.some(h => h.level === m)) {
+            currentUser.bmiHistory.push({ level: m, bmi: calcBMI(currentUser.weight, currentUser.height), weight: currentUser.weight, date: getTodayStr() });
+        }
+    }
+    persistCurrentUser();
+    updateXPUI();
+}
+
+function updateXPUI() {
+    if (!currentUser) return;
+    const lvl = getLevelFromXP(currentUser.xp), t = tierInfo(lvl);
+    $('xp-level').textContent = 'LVL ' + lvl;
+    $('xp-tier-name').textContent = t.short;
+    $('xp-bar').style.width = (currentUser.xp % 100) + '%';
+    $('xp-points').textContent = (currentUser.xp % 100) + ' / 100 XP';
+    $('streak-count').textContent = '🔥 ' + calculateStreak() + 'd';
+    $('mobile-tier-pill').textContent = 'LVL ' + lvl;
+    $('nav-name').textContent = currentUser.name;
+    $('nav-usn').textContent = currentUser.usn;
+    $('nav-avatar').textContent = currentUser.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+function touch() {
+    currentUser.lastSeen = Date.now();
+    persistCurrentUser();
+    const el = $('last-seen-time');
+    if (el) el.textContent = new Date(currentUser.lastSeen).toLocaleString();
+}
+
+/* ====================== NAVIGATION ====================== */
+function navigateTo(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    $(id).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+    window.scrollTo(0, 0);
+    if (!currentUser) return;
+    if (id === 'home-page') renderHome();
+    if (id === 'log-page') renderLog();
+    if (id === 'meals-page') renderMeals();
+    if (id === 'flex-page') { drawFlexCard(); renderFeed(); }
+    if (id === 'diary-page') renderDiary();
+    if (id === 'profile-page') renderProfile();
+    if (id === 'alerts-page') renderReminders();
+}
+
+/* ====================== HOME ====================== */
+function selectGoal(g) {
+    currentUser.goal = g;
+    persistCurrentUser();
+    renderHome();
+}
+
+function renderHome() {
+    const g = currentUser.goal, t = getTargets();
+    ['bulk', 'cut', 'shape'].forEach(k => $('card-' + k).classList.toggle('selected', k === g));
+    $('home-goal-title').textContent = GOAL_NAMES[g];
+    $('home-target-cals').textContent = t.cals + ' kcal';
+    $('home-target-protein').textContent = t.protein + ' g';
+    $('home-target-water').textContent = t.water + ' L';
+    $('goal-blueprint-content').innerHTML = BLUEPRINTS[g].map(x => '<div class="bp-item">' + x + '</div>').join('');
+    $('meal-goal-label').textContent = GOAL_NAMES[g].toUpperCase();
+    renderQuests();
+}
+
+function renderQuests() {
+    const l = dayLog(getTodayStr()), t = getTargets();
+    const mins = l.acts.reduce((s, a) => s + a.mins, 0);
+    const q = [
+        { t: '💧 Drink ' + Math.min(2, t.water) + ' L of water', done: l.water >= Math.min(2, t.water) },
+        { t: '🍽️ Log 3 meals', done: l.food.filter(f => !f.skipped).length >= 3 },
+        { t: '🚶 Move for 20+ minutes', done: mins >= 20 },
+        { t: '😴 Log last night\'s sleep', done: !!l.sleep }
+    ];
+    $('home-quests-list').innerHTML = q.map(x =>
+        '<div class="quest-item ' + (x.done ? 'done' : '') + '"><span>' + x.t + '</span><span>' + (x.done ? '✅' : '⬜') + '</span></div>').join('');
+}
+
+/* Pomodoro */
+function renderPomo() {
+    $('pomo-display').textContent = pad(Math.floor(pomoSeconds / 60)) + ':' + pad(pomoSeconds % 60);
+    $('pomo-start-btn').textContent = pomoInterval ? '⏸ Pause' : '▶ Start Sprint';
+}
+function togglePomodoro() {
+    if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; renderPomo(); return; }
+    pomoInterval = setInterval(() => {
+        pomoSeconds--;
+        if (pomoSeconds <= 0) {
+            clearInterval(pomoInterval); pomoInterval = null; pomoSeconds = 25 * 60;
+            renderPomo();
+            addXP(15);
+            alert('Sprint complete! Drink a glass of water and stretch for 2 minutes. +15 XP');
+            return;
+        }
+        renderPomo();
+    }, 1000);
+    renderPomo();
+}
+function resetPomodoro() { clearInterval(pomoInterval); pomoInterval = null; pomoSeconds = 25 * 60; renderPomo(); }
+function completeSprintEarly() { resetPomodoro(); addXP(15); touch(); }
+
+/* ====================== DAILY LOG ====================== */
+function dayLog(d) {
+    if (!currentUser.logs[d]) currentUser.logs[d] = { food: [], water: 0, acts: [], sleep: null };
+    return currentUser.logs[d];
+}
+function activeDate() { return ($('log-date-picker') && $('log-date-picker').value) || getTodayStr(); }
+function hasActivity(l) { return l && (l.food.length || l.water > 0 || l.acts.length || l.sleep); }
+
+function calculateStreak() {
+    if (!currentUser) return 0;
+    const has = d => hasActivity(currentUser.logs[dateStr(d)]);
+    const d = new Date();
+    if (!has(d)) d.setDate(d.getDate() - 1);
+    let s = 0;
+    while (has(d)) { s++; d.setDate(d.getDate() - 1); }
+    return s;
+}
+
+function pct(v, max) { return Math.max(0, Math.min(100, max ? (v / max) * 100 : 0)) + '%'; }
+
+function renderLog() {
+    const d = activeDate(), l = dayLog(d), t = getTargets();
+    $('today-date').textContent = d;
+    const cals = l.food.reduce((s, f) => s + f.cals, 0);
+    const mins = l.acts.reduce((s, a) => s + a.mins, 0);
+    const steps = l.acts.reduce((s, a) => s + a.steps, 0);
+    const sl = l.sleep ? l.sleep.hours : 0;
+
+    $('sum-cals').textContent = cals + ' / ' + t.cals;
+    $('sum-water').textContent = l.water.toFixed(2) + ' / ' + t.water + ' L';
+    $('sum-act').textContent = mins + 'm • ' + steps + ' steps';
+    $('sum-sleep').textContent = sl + ' / 8 hrs';
+    $('bar-cals').style.width = pct(cals, t.cals);
+    $('bar-water').style.width = pct(l.water, t.water);
+    $('bar-act').style.width = pct(mins, 45);
+    $('bar-sleep').style.width = pct(sl, 8);
+
+    $('water-display').textContent = l.water.toFixed(2) + ' L';
+    const left = Math.max(0, t.water - l.water);
+    $('water-remaining').textContent = l.water === 0 ? 'Start sipping!' : left > 0 ? left.toFixed(2) + ' L to go. Keep going!' : 'Goal reached! Great hydration 💧';
+
+    $('today-food-list').innerHTML = l.food.map((f, i) =>
+        '<li><span>' + (f.skipped ? '<span class="skipped-tag">Skipped</span> ' + esc(f.slot) : esc(f.slot) + ': ' + esc(f.item)) +
+        '</span><span>' + (f.skipped ? '' : f.cals + ' kcal ') + '<button class="del-btn" onclick="deleteLog(\'food\',' + i + ')">✕</button></span></li>').join('');
+    $('today-act-list').innerHTML = l.acts.map((a, i) =>
+        '<li><span>' + esc(a.type) + '</span><span>' + a.mins + 'm' + (a.steps ? ' • ' + a.steps + ' steps' : '') +
+        ' <button class="del-btn" onclick="deleteLog(\'acts\',' + i + ')">✕</button></span></li>').join('');
+    $('today-sleep-status').textContent = l.sleep ? l.sleep.hours + ' hrs logged (' + l.sleep.quality + ') for this date.' : '0 hrs logged for this date.';
+    renderTips(l, t, cals, mins);
+    updateXPUI();
+}
+
+function deleteLog(kind, i) {
+    dayLog(activeDate())[kind].splice(i, 1);
+    persistCurrentUser(); renderLog();
+}
+
+function renderTips(l, t, cals, mins) {
+    const tips = [];
+    if (l.water < t.water / 2) tips.push('💧 You are under half your water goal. Drink a glass now.');
+    else if (l.water >= t.water) tips.push('💧 Hydration goal done. Nice work!');
+    if (!l.sleep) tips.push('😴 Log last night\'s sleep to keep your recovery on track.');
+    else if (l.sleep.hours < 6) tips.push('😴 Under 6 hours of sleep. Aim for an earlier bedtime tonight.');
+    if (mins < 20) tips.push('🚶 Even a 15-minute walk between classes counts. Move a bit today.');
+    if (cals && cals < t.cals * 0.5) tips.push('🍽️ You have eaten less than half your target. Do not skip meals before labs.');
+    if (currentUser.goal === 'cut') tips.push('🔥 Cutting tip: pick sprouts, eggs or soya over fried snacks.');
+    if (currentUser.goal === 'bulk') tips.push('💪 Bulking tip: add a glass of milk or a handful of peanuts at night.');
+    if (currentUser.goal === 'shape') tips.push('⚡ Consistency beats intensity. Log something every day.');
+    $('personalized-tips').innerHTML = tips.map(x => '<div class="tip-item">' + x + '</div>').join('');
+}
+
+function slotForNow() {
+    const h = new Date().getHours();
+    return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 18 ? 'Evening Snack' : h < 22 ? 'Dinner' : 'Late-Night Study Fuel';
+}
+
+function addFood(slot, item, cals) {
+    dayLog(activeDate()).food.push({ slot, item, cals });
+    persistCurrentUser(); touch(); addXP(20); renderLog();
+}
+
+function logSkippedMeal() {
+    dayLog(activeDate()).food.push({ slot: $('food-slot').value, item: 'Skipped', cals: 0, skipped: true });
+    persistCurrentUser(); touch(); renderLog();
+}
+
+function addWater(litres) {
+    const l = dayLog(activeDate());
+    l.water = Math.max(0, Math.round((l.water + litres) * 100) / 100);
+    persistCurrentUser(); touch();
+    if (litres > 0) addXP(10);
+    if (!$('log-page').classList.contains('hidden')) renderLog();
+}
+
+function initLogForms() {
+    $('log-date-picker').addEventListener('change', renderLog);
+    $('food-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const item = $('food-item').value.trim(), cals = Number($('food-cals').value) || 0;
+        if (!item && !cals) return;
+        addFood($('food-slot').value, item || 'Meal', cals);
+        $('food-form').reset();
+    });
+    $('activity-form').addEventListener('submit', e => {
+        e.preventDefault();
+        dayLog(activeDate()).acts.push({ type: $('act-type').value, mins: Number($('act-duration').value) || 0, steps: Number($('act-steps').value) || 0 });
+        persistCurrentUser(); touch(); addXP(30); renderLog();
+        $('activity-form').reset();
+    });
+    $('sleep-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const l = dayLog(activeDate()), first = !l.sleep;
+        l.sleep = { hours: Number($('sleep-hours').value) || 0, quality: $('sleep-quality').value };
+        persistCurrentUser(); touch();
+        if (first) addXP(25);
+        renderLog();
+        $('sleep-form').reset();
+    });
+}
+
+/* ====================== MEALS ====================== */
+function setDietType(t) {
+    dietType = t;
+    ['veg', 'nonveg', 'both'].forEach(k => $('diet-' + k).classList.toggle('active', k === t));
+    renderMeals();
+}
+const stem = s => s.trim().toLowerCase().replace(/s$/, '');
+
+function renderMeals() {
+    if (!currentUser) return;
+    const pool = MEALS[currentUser.goal];
+    let list = [];
+    if (dietType !== 'nonveg') list = list.concat(pool.veg.map(m => ({ m, type: 'veg' })));
+    if (dietType !== 'veg') list = list.concat(pool.nonveg.map(m => ({ m, type: 'nonveg' })));
+
+    const tokens = $('ingredient-filter').value.split(',').map(stem).filter(Boolean);
+    list = list.map(x => {
+        const ings = x.m[4].split(',').map(stem);
+        const hit = tokens.filter(t => ings.some(i => i.includes(t) || t.includes(i))).length;
+        return Object.assign(x, { match: tokens.length ? Math.round((hit / tokens.length) * 100) : null, hit });
+    });
+    if (tokens.length) list = list.filter(x => x.hit > 0).sort((a, b) => b.hit - a.hit);
+
+    shownMeals = list;
+    $('meals-grid').innerHTML = list.length ? list.map((x, i) => {
+        const [name, emoji, kcal, prot, ings] = x.m;
+        const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' recipe');
+        return '<div class="meal-card"><div class="meal-img-wrap" style="display:grid;place-items:center;font-size:4.5rem;background:linear-gradient(135deg,#e6f5ec,#fff1e8)">' + emoji +
+            '<span class="meal-badge">' + (x.type === 'veg' ? '🟢 Veg' : '🔴 Non-Veg') + '</span>' +
+            (x.match !== null ? '<span class="match-badge">' + x.match + '% match</span>' : '') + '</div>' +
+            '<div class="meal-body"><div><h3>' + esc(name) + '</h3><div class="meal-macros"><span>🔥 ' + kcal + ' kcal</span><span>💪 ' + prot + ' g protein</span></div>' +
+            '<p class="meal-ingredients">Ingredients: ' + esc(ings.replace(/,/g, ', ')) + '</p></div>' +
+            '<div class="meal-actions"><a class="yt-btn" target="_blank" rel="noopener" href="' + yt + '">▶ Watch Recipe</a>' +
+            '<button type="button" class="btn-outline" onclick="logMealFromCard(' + i + ')">+ Log</button></div></div></div>';
+    }).join('') : '<p class="muted">No meals match those ingredients. Try adding eggs, rice, paneer or oats.</p>';
+}
+function appendIngredient(x) {
+    const el = $('ingredient-filter');
+    el.value = el.value.trim() ? el.value.replace(/,\s*$/, '') + ', ' + x : x;
+    renderMeals();
+}
+function clearIngredientFilter() { $('ingredient-filter').value = ''; renderMeals(); }
+function logMealFromCard(i) {
+    const m = shownMeals[i].m;
+    addFood(slotForNow(), m[0], m[2]);
+}
+
+/* ====================== FLEX ZONE ====================== */
+function drawFlexCard() {
+    const c = $('flexCanvas'), x = c.getContext('2d');
+    const lvl = getLevelFromXP(currentUser.xp), t = tierInfo(lvl), l = dayLog(getTodayStr());
+    const g = x.createLinearGradient(0, 0, 540, 320);
+    g.addColorStop(0, '#23825f'); g.addColorStop(1, '#ee8b60');
+    x.fillStyle = g; x.fillRect(0, 0, 540, 320);
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(470, 60, 120, 0, 7); x.fill();
+    x.fillStyle = '#fff';
+    x.font = '700 16px monospace'; x.fillText('⚡ FITHUB // CAMPUS FLEX', 28, 40);
+    x.font = '800 34px sans-serif'; x.fillText(currentUser.name, 28, 92);
+    x.font = '600 20px sans-serif'; x.fillText(t.icon + ' ' + t.name + '  •  Level ' + lvl, 28, 128);
+    const mins = l.acts.reduce((s, a) => s + a.mins, 0);
+    const stats = [['🔥 Streak', calculateStreak() + ' days'], ['💧 Water', l.water.toFixed(1) + ' L'], ['🏃 Active', mins + ' min'], ['😴 Sleep', (l.sleep ? l.sleep.hours : 0) + ' h']];
+    stats.forEach((s, i) => {
+        const px = 28 + (i % 2) * 250, py = 175 + Math.floor(i / 2) * 70;
+        x.font = '500 15px sans-serif'; x.fillText(s[0], px, py);
+        x.font = '800 28px sans-serif'; x.fillText(s[1], px, py + 32);
+    });
+    x.font = '500 13px monospace'; x.fillText(getTodayStr() + '  •  ' + currentUser.xp + ' XP', 28, 305);
+}
+function downloadFlexCard() {
+    drawFlexCard();
+    const a = document.createElement('a');
+    a.download = 'fithub-flex.png'; a.href = $('flexCanvas').toDataURL('image/png'); a.click();
+}
+function postFlexToFeed() {
+    const lvl = getLevelFromXP(currentUser.xp), l = dayLog(getTodayStr());
+    currentUser.feed.unshift({
+        id: 'u' + Date.now(), name: currentUser.name + ' (you)', tier: tierInfo(lvl).short, streak: calculateStreak(),
+        text: 'Level ' + lvl + ' • ' + l.water.toFixed(1) + ' L water • ' + l.acts.reduce((s, a) => s + a.mins, 0) + ' min active today 💪', kudos: 0
+    });
+    const first = currentUser.flexXpDate !== getTodayStr();
+    currentUser.flexXpDate = getTodayStr();
+    persistCurrentUser();
+    if (first) addXP(20);
+    renderFeed();
+}
+function renderFeed() {
+    $('squad-feed').innerHTML = currentUser.feed.concat(SAMPLE_FEED).map(p => {
+        const liked = !!currentUser.kudos[p.id];
+        return '<div class="feed-item"><div class="feed-top"><strong>' + esc(p.name) + '</strong><span class="mono small muted">' + esc(p.tier) + ' • 🔥' + p.streak + 'd</span></div>' +
+            '<p>' + esc(p.text) + '</p><button type="button" class="kudos-btn ' + (liked ? 'liked' : '') + '" onclick="giveKudos(\'' + p.id + '\')">🔥 Kudos ' + (p.kudos + (liked ? 1 : 0)) + '</button></div>';
+    }).join('');
+}
+function giveKudos(id) {
+    currentUser.kudos[id] = !currentUser.kudos[id];
+    persistCurrentUser(); renderFeed();
+}
+
+/* ====================== DIARY ====================== */
+function changeCalMonth(n) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); renderDiary(); }
+
+function renderDiary() {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    $('cal-month-label').textContent = calMonth.toLocaleString('en', { month: 'long', year: 'numeric' });
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    let h = '';
+    for (let i = 0; i < first; i++) h += '<div class="cal-day cal-empty"></div>';
+    for (let d = 1; d <= days; d++) {
+        const k = y + '-' + pad(m + 1) + '-' + pad(d);
+        const has = (currentUser.diary[k] || []).length;
+        h += '<div class="cal-day ' + (k === selectedDiaryDate ? 'selected ' : '') + (has ? 'has-note' : '') + '" onclick="selectDiaryDate(\'' + k + '\')">' + d + '</div>';
+    }
+    $('cal-days-grid').innerHTML = h;
+    $('diary-selected-date').textContent = selectedDiaryDate;
+    const items = currentUser.diary[selectedDiaryDate] || [];
+    $('diary-list').innerHTML = items.length ? items.map((n, i) =>
+        '<li><span class="' + (n.done ? 'todo-done' : '') + '" style="cursor:pointer" onclick="toggleDiary(' + i + ')">' +
+        (n.type === 'todo' ? (n.done ? '✅ ' : '⬜ ') : '📝 ') + esc(n.text) + ' <small class="muted">[' + esc(n.tag) + ']</small></span>' +
+        '<button class="del-btn" onclick="deleteDiary(' + i + ')">✕</button></li>').join('') : '<li class="muted">Nothing saved for this date yet.</li>';
+}
+function selectDiaryDate(k) { selectedDiaryDate = k; renderDiary(); }
+function toggleDiary(i) { const n = currentUser.diary[selectedDiaryDate][i]; if (n.type === 'todo') n.done = !n.done; persistCurrentUser(); renderDiary(); }
+function deleteDiary(i) { currentUser.diary[selectedDiaryDate].splice(i, 1); persistCurrentUser(); renderDiary(); }
+function initDiary() {
+    $('diary-form').addEventListener('submit', e => {
+        e.preventDefault();
+        (currentUser.diary[selectedDiaryDate] = currentUser.diary[selectedDiaryDate] || []).push({
+            type: $('diary-type').value, tag: $('diary-tag').value, text: $('diary-text').value.trim(), done: false
+        });
+        persistCurrentUser(); touch(); $('diary-text').value = ''; renderDiary();
+    });
+}
+
+/* ====================== PROFILE & CHARTS ====================== */
+function togglePresentationSample() {
+    presentationMode = !presentationMode;
+    $('demo-bmi-btn').textContent = presentationMode ? '✖ Exit Presentation Sample' : '🎓 Demo Presentation Sample (BMI & Charts)';
+    renderProfile();
+}
+
+function renderProfile() {
+    const lvl = getLevelFromXP(currentUser.xp), t = tierInfo(lvl);
+    $('profile-tier-icon').textContent = t.icon;
+    $('profile-level-big').textContent = 'LEVEL ' + lvl;
+    $('profile-tier-title').textContent = t.name;
+    $('profile-tier-next').textContent = t.next;
+    document.querySelectorAll('.tr-chip').forEach(c => c.classList.toggle('unlocked', lvl >= Number(c.dataset.min)));
+
+    let start = currentUser.bmiStart, latest = calcBMI(currentUser.weight, currentUser.height), hist = currentUser.bmiHistory.slice();
+    if (presentationMode) {
+        start = 27.4; latest = 24.2;
+        hist = [{ level: 3, bmi: 26.5, date: 'sample' }, { level: 6, bmi: 25.4, date: 'sample' }, { level: 9, bmi: 24.2, date: 'sample' }];
+    }
+    $('bmi-initial').textContent = start; $('bmi-initial-cat').textContent = bmiCat(start);
+    $('bmi-latest').textContent = latest; $('bmi-latest-cat').textContent = bmiCat(latest);
+
+    const nextLvl = (Math.floor(lvl / 3) + 1) * 3;
+    $('bmi-checkpoint-box').innerHTML = '<div class="bp-item">Next BMI checkpoint at <strong>Level ' + nextLvl + '</strong> (' + (nextLvl * 100 - currentUser.xp) + ' XP away). Change since start: <strong>' + (latest - start > 0 ? '+' : '') + (Math.round((latest - start) * 10) / 10) + '</strong></div>';
+    $('bmi-history-list').innerHTML = '<li><span>Start (Lv 0)</span><span class="mono">' + start + ' • ' + bmiCat(start) + '</span></li>' +
+        hist.map(h => '<li><span>Checkpoint Lv ' + h.level + ' <small class="muted">' + h.date + '</small></span><span class="mono">' + h.bmi + ' • ' + bmiCat(h.bmi) + '</span></li>').join('');
+
+    $('prof-age').value = currentUser.age; $('prof-gender').value = currentUser.gender;
+    $('prof-height').value = currentUser.height; $('prof-weight').value = currentUser.weight;
+    $('prof-activity').value = String(currentUser.activity);
+    renderCharts();
+}
+
+function setChartRange(n) {
+    chartRange = n;
+    $('btn-weekly').classList.toggle('active', n === 7);
+    $('btn-monthly').classList.toggle('active', n === 30);
+    renderCharts();
+}
+
+function renderCharts() {
+    if (typeof Chart === 'undefined') return;
+    const labels = [], cals = [], water = [], sleep = [], act = [];
+    const rnd = i => Math.abs(Math.sin(i * 12.9898 + 7.233) * 43758.5453) % 1;
+    for (let i = chartRange - 1; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        labels.push(chartRange === 7 ? d.toLocaleString('en', { weekday: 'short' }) : pad(d.getDate()) + '/' + pad(d.getMonth() + 1));
+        if (presentationMode) {
+            const k = i + chartRange;
+            cals.push(Math.round(1800 + rnd(k) * 700)); water.push(Math.round((1.5 + rnd(k + 1) * 2) * 10) / 10);
+            sleep.push(Math.round((5.5 + rnd(k + 2) * 3) * 10) / 10); act.push(Math.round(15 + rnd(k + 3) * 60));
+        } else {
+            const l = currentUser.logs[dateStr(d)];
+            cals.push(l ? l.food.reduce((s, f) => s + f.cals, 0) : 0);
+            water.push(l ? l.water : 0);
+            sleep.push(l && l.sleep ? l.sleep.hours : 0);
+            act.push(l ? l.acts.reduce((s, a) => s + a.mins, 0) : 0);
+        }
+    }
+    const mk = (id, type, label, data, color) => {
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart($(id), {
+            type, data: { labels, datasets: [{ label, data, borderColor: color, backgroundColor: color + '55', tension: 0.3, fill: type === 'line', borderRadius: 6 }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+    };
+    mk('caloriesChart', 'line', 'kcal', cals, '#ee8b60');
+    mk('waterChart', 'bar', 'Litres', water, '#2f9bc4');
+    mk('sleepChart', 'line', 'Hours', sleep, '#e0606f');
+    mk('activityChart', 'bar', 'Minutes', act, '#23825f');
+}
+
+function initProfileForm() {
+    $('profile-customize-form').addEventListener('submit', e => {
+        e.preventDefault();
+        Object.assign(currentUser, {
+            age: Number($('prof-age').value), gender: $('prof-gender').value, height: Number($('prof-height').value),
+            weight: Number($('prof-weight').value), activity: Number($('prof-activity').value)
+        });
+        persistCurrentUser(); touch();
+        $('prof-save-msg').textContent = '✅ Saved. Targets recalculated: ' + getTargets().cals + ' kcal, ' + getTargets().protein + ' g protein.';
+        renderProfile();
+    });
+}
+
+/* ====================== REMINDERS ====================== */
+function saveReminderSettings() {
+    currentUser.reminderInterval = Number($('reminder-interval').value);
+    persistCurrentUser();
+}
+function enableBrowserNotifications() {
+    if (!('Notification' in window)) { $('notif-status').textContent = 'Notifications are not supported in this browser.'; return; }
+    Notification.requestPermission().then(p => { $('notif-status').textContent = 'Notification permission: ' + p; });
+}
+function fireAlert(text) {
+    $('inactivity-text').textContent = text;
+    $('inactivity-banner').classList.remove('hidden');
+    $('alert-badge').classList.remove('hidden');
+    currentUser.reminders.unshift({ ts: Date.now(), text });
+    currentUser.reminders = currentUser.reminders.slice(0, 30);
+    persistCurrentUser();
+    if ('Notification' in window && Notification.permission === 'granted') new Notification('FitHub', { body: text });
+    if (!$('alerts-page').classList.contains('hidden')) renderReminders();
+}
+function simulateInactivityAlert() { fireAlert('Test alert: log a meal or a glass of water to keep your streak alive!'); }
+function dismissBanner() { $('inactivity-banner').classList.add('hidden'); }
+function renderReminders() {
+    $('alert-badge').classList.add('hidden');
+    $('reminder-interval').value = String(currentUser.reminderInterval);
+    $('last-seen-time').textContent = new Date(currentUser.lastSeen).toLocaleString();
+    $('reminder-log-list').innerHTML = currentUser.reminders.length ?
+        currentUser.reminders.map(r => '<li><span>' + esc(r.text) + '</span><span class="mono small muted">' + new Date(r.ts).toLocaleString() + '</span></li>').join('') :
+        '<li class="muted">No reminders yet.</li>';
+    if ('Notification' in window) $('notif-status').textContent = 'Notification permission: ' + Notification.permission;
+}
+function startInactivityWatch() {
+    clearInterval(inactivityTimer);
+    inactivityTimer = setInterval(() => {
+        if (!currentUser) return;
+        const limit = currentUser.reminderInterval * 3600000, now = Date.now();
+        if (now - currentUser.lastSeen > limit && now - (currentUser.lastAlertAt || 0) > limit) {
+            currentUser.lastAlertAt = now;
+            fireAlert("You haven't logged your habits for " + currentUser.reminderInterval + '+ hours. Quick log?');
+        }
+    }, 60000);
+}
+
+/* ====================== BOOT ====================== */
+initAuth();
+initLogForms();
+initDiary();
+initProfileForm();
+renderPomo();
+(function autoLogin() {
+    const id = localStorage.getItem(LS_SESSION);
+    const u = id && loadUsers()[id];
+    if (u) startSession(u);
+})();
