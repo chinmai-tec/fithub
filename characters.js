@@ -1,92 +1,123 @@
-/* FitHub stick figures. Decoration only: no data or server calls. */
+/* FitHub characters: simple flat, still figures (no muscles, no animation).
+   Decoration only: no data or server calls. Each page gets a different action. */
 (function () {
-  // ---- Original muscular student athletes (boy + girl), flat-shaded SVG ----
   const f = n => Math.round(n * 10) / 10;
-  const seg = (a, b, wa, wb, c) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-    const P = [[a[0] + nx * wa / 2, a[1] + ny * wa / 2], [b[0] + nx * wb / 2, b[1] + ny * wb / 2], [b[0] - nx * wb / 2, b[1] - ny * wb / 2], [a[0] - nx * wa / 2, a[1] - ny * wa / 2]];
-    return `<polygon points="${P.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}" fill="${c}"/><circle cx="${f(a[0])}" cy="${f(a[1])}" r="${wa / 2}" fill="${c}"/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="${wb / 2}" fill="${c}"/>`;
-  };
-  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const poly = (pts, c) => `<polygon points="${pts.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}" fill="${c}"/>`;
-  const line = (a, b, c, w, o) => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o || 1}"/>`;
+  const P = a => f(a[0]) + ',' + f(a[1]);
+  // thick round-capped limb through 2-3 joints
+  const limb = (pts, w, c) => `<path d="M${pts.map(P).join(' L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const dot = (p, r, c) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${r}" fill="${c}"/>`;
+  const rect = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
 
+  // site palette
+  const INK = '#17423f', TEAL = '#217a5b', MINT = '#d5f0ee', SUN = '#f2b134', CORAL = '#ff8f6b';
   const LOOK = [
-    { skin: '#a8683f', shade: '#86502d', hair: '#1d1b2e', shorts: '#2b3a67', wt: 40, ww: 22, wh: 25, arm: [14, 11.5, 7], leg: [18, 13, 8], bump: 8, thigh: 9.5, head: 10.5 },
-    { skin: '#c98a5e', shade: '#a56a42', hair: '#2a1d22', shorts: '#4b3f72', wt: 33, ww: 17, wh: 27, arm: [11, 9.5, 6], leg: [16, 11.5, 7.5], bump: 6, thigh: 8.5, head: 10 }
+    { skin: '#f0a56f', hair: '#1d2230', shorts: INK, w: 32 },     // boy
+    { skin: '#f2a574', hair: '#1d2230', shorts: INK, w: 27 } // girl
   ];
-  // T = chest top, H = hips. arms/legs: [elbow|knee, hand|ankle]; the first of each pair is on the +normal side.
-  const POSES = {
-    lift:    { h: [80, 38], face: 0, T: [80, 54], H: [80, 92], arms: [[[50, 42], [50, 22]], [[110, 42], [110, 22]]], legs: [[[66, 120], [62, 146]], [[94, 120], [98, 146]]], dx: [-1, 1], bar: true },
-    run:     { h: [98, 32], face: 1, T: [92, 48], H: [78, 88], arms: [[[62, 58], [50, 78]], [[124, 66], [138, 52]]], legs: [[[60, 112], [32, 116]], [[106, 104], [102, 136]]], dx: [-1, 1] },
-    stretch: { h: [80, 30], face: 0, T: [80, 46], H: [80, 90], arms: [[[48, 32], [42, 10]], [[112, 32], [118, 10]]], legs: [[[64, 118], [58, 146]], [[96, 118], [102, 146]]], dx: [-1, 1] },
-    flex:    { h: [80, 38], face: 0, T: [80, 54], H: [80, 92], arms: [[[34, 58], [32, 34]], [[126, 58], [128, 34]]], legs: [[[64, 120], [60, 146]], [[96, 120], [100, 146]]], dx: [-1, 1] }
+
+  const dumbbell = (p, c) => rect(p[0] - 9, p[1] - 2.2, 18, 4.4, 2, INK) + rect(p[0] - 11, p[1] - 7, 6, 14, 3, '#8c9bea') + rect(p[0] + 5, p[1] - 7, 6, 14, 3, '#8c9bea');
+  const PROPS = {
+    dumbbells: (p, a) => dumbbell(p.hands[0], a) + dumbbell(p.hands[1], a),
+    dumbbell1: (p, a) => dumbbell(p.hands[1], a),
+    stopwatch: p => { const h = p.hands[1], c = [h[0] + 3, h[1] - 9]; return rect(c[0] - 2, c[1] - 14, 4, 4, 1, INK) + dot(c, 10, '#fff') + `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="10" fill="none" stroke="${INK}" stroke-width="3"/>` + limb([c, [c[0], c[1] - 6]], 2, CORAL) + limb([c, [c[0] + 5, c[1] + 2]], 2, INK); },
+    bowl: p => { const c = [(p.hands[0][0] + p.hands[1][0]) / 2, p.hands[0][1] - 1]; return `<path d="M${f(c[0] - 17)} ${f(c[1] - 4)} H${f(c[0] + 17)} Q${f(c[0] + 15)} ${f(c[1] + 16)} ${f(c[0])} ${f(c[1] + 16)} Q${f(c[0] - 15)} ${f(c[1] + 16)} ${f(c[0] - 17)} ${f(c[1] - 4)}Z" fill="#fff" stroke="${INK}" stroke-width="2.4"/>` + dot([c[0] - 7, c[1] - 7], 5.5, '#e5533d') + dot([c[0] + 2, c[1] - 9], 6, '#6dbb6a') + dot([c[0] + 10, c[1] - 6], 5, SUN); },
+    trophy: p => { const c = [p.hands[1][0], p.hands[1][1] - 6]; return `<path d="M${f(c[0] - 11)} ${f(c[1] - 16)} H${f(c[0] + 11)} Q${f(c[0] + 11)} ${f(c[1] + 2)} ${f(c[0])} ${f(c[1] + 2)} Q${f(c[0] - 11)} ${f(c[1] + 2)} ${f(c[0] - 11)} ${f(c[1] - 16)}Z" fill="${SUN}" stroke="${INK}" stroke-width="2.2"/>` + limb([[c[0], c[1] + 2], [c[0], c[1] + 8]], 3, INK) + rect(c[0] - 7, c[1] + 7, 14, 4, 2, INK); },
+    notebook: p => `<g transform="rotate(-8 80 112)">${rect(62, 100, 36, 26, 3, '#fff')}<rect x="62" y="100" width="36" height="26" rx="3" fill="none" stroke="${INK}" stroke-width="2.4"/>${limb([[71, 108], [89, 108]], 2, MINT)}${limb([[71, 114], [86, 114]], 2, MINT)}${limb([[71, 120], [82, 120]], 2, MINT)}</g>`,
+    clipboard: p => `<g transform="rotate(6 92 78)">${rect(78, 52, 32, 42, 4, '#fff')}<rect x="78" y="52" width="32" height="42" rx="4" fill="none" stroke="${INK}" stroke-width="2.4"/>${rect(88, 48, 12, 7, 2, INK)}${limb([[85, 66], [103, 66]], 2.2, MINT)}${limb([[85, 74], [103, 74]], 2.2, MINT)}${limb([[85, 82], [97, 82]], 2.2, CORAL)}</g>`,
+    bell: p => { const h = p.hands[1], c = [h[0] + 3, h[1] - 10]; return `<path d="M${f(c[0] - 11)} ${f(c[1] + 8)} Q${f(c[0] - 8)} ${f(c[1] - 2)} ${f(c[0] - 8)} ${f(c[1] - 7)} A8 8 0 0 1 ${f(c[0] + 8)} ${f(c[1] - 7)} Q${f(c[0] + 8)} ${f(c[1] - 2)} ${f(c[0] + 11)} ${f(c[1] + 8)}Z" fill="${SUN}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` + dot([c[0], c[1] + 11], 3.2, INK) + dot([c[0] + 9, c[1] - 12], 4.5, CORAL); },
+    wave: p => { const h = p.hands[1]; return limb([[h[0] + 9, h[1] - 6], [h[0] + 13, h[1] - 1]], 2, INK) + limb([[h[0] + 6, h[1] - 12], [h[0] + 13, h[1] - 10]], 2, INK); },
+    sunmat: p => rect(36, 140, 88, 6, 3, CORAL)
   };
-  const BLOB = 'M28 74 Q20 34 64 22 Q116 8 138 50 Q154 96 114 128 Q72 152 38 120 Q22 100 28 74Z';
+
+  // Joints on a 160x160 stage. S = shoulder centre, H = hip centre.
+  // arms/legs are [elbow|knee, hand|ankle], left side of the picture first.
+  const STAND = { h: [80, 34], S: [80, 54], H: [80, 94], legs: [[[72, 122], [69, 148]], [[88, 122], [91, 148]]], dx: [-1, 1] };
+  const POSES = {
+    lift:      Object.assign({}, STAND, { arms: [[[63, 78], [62, 56]], [[97, 78], [98, 56]]], prop: 'dumbbells' }),
+    wave:      Object.assign({}, STAND, { arms: [[[66, 78], [64, 100]], [[106, 66], [112, 42]]], prop: 'wave' }),
+    stopwatch: Object.assign({}, STAND, { arms: [[[62, 76], [70, 92]], [[102, 70], [106, 52]]], prop: 'stopwatch' }),
+    bowl:      Object.assign({}, STAND, { arms: [[[64, 80], [74, 90]], [[96, 80], [86, 90]]], prop: 'bowl' }),
+    trophy:    Object.assign({}, STAND, { arms: [[[58, 72], [50, 52]], [[104, 62], [108, 44]]], prop: 'trophy' }),
+    clipboard: Object.assign({}, STAND, { arms: [[[62, 78], [70, 92]], [[98, 80], [88, 70]]], prop: 'clipboard' }),
+    bell:      Object.assign({}, STAND, { arms: [[[64, 80], [70, 98]], [[104, 72], [108, 54]]], prop: 'bell' }),
+    run: { h: [90, 34], S: [86, 54], H: [76, 92], legs: [[[56, 112], [34, 108]], [[102, 108], [100, 138]]], arms: [[[62, 64], [52, 82]], [[108, 68], [118, 54]]], dx: [1, 1] },
+    yoga: { h: [80, 54], S: [80, 72], H: [80, 108], legs: [[[50, 124], [84, 138]], [[110, 124], [76, 138]]], arms: [[[60, 74], [64, 50]], [[100, 74], [96, 50]]], dx: [0, 0], prop: 'sunmat', handsUp: true },
+    diary: { h: [80, 54], S: [80, 72], H: [80, 108], legs: [[[50, 124], [84, 138]], [[110, 124], [76, 138]]], arms: [[[62, 94], [76, 108]], [[98, 94], [84, 108]]], dx: [0, 0], prop: 'notebook' },
+    sit: { h: [66, 38], S: [66, 58], H: [66, 100], legs: [[[98, 100], [100, 134]], [[100, 104], [114, 134]]], arms: [[[56, 86], [76, 98]], [[88, 84], [102, 96]]], dx: [1, 1], box: true, prop: 'dumbbell1' }
+  };
+
+  // tapered limb segment (thicker at the joint, thinner at the far end), with round ends
+  const seg = (a, b, wa, wb, c) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln, ny = dx / Ln;
+    const Q = [[a[0] + nx * wa / 2, a[1] + ny * wa / 2], [b[0] + nx * wb / 2, b[1] + ny * wb / 2], [b[0] - nx * wb / 2, b[1] - ny * wb / 2], [a[0] - nx * wa / 2, a[1] - ny * wa / 2]];
+    return `<polygon points="${Q.map(P).join(' ')}" fill="${c}"/>` + dot(a, wa / 2, c) + dot(b, wb / 2, c);
+  };
+  const poly = (pts, c) => `<polygon points="${pts.map(P).join(' ')}" fill="${c}"/>`;
+  const PLATE = '#8c9bea';
 
   // g: 0 = boy, 1 = girl
   function figure(pose, accent, tint, bust, g) {
-    const p = POSES[pose], L = LOOK[g || 0], sk = L.skin, sh = L.shade, [hx, hy] = p.h;
-    const ax = [p.H[0] - p.T[0], p.H[1] - p.T[1]], len = Math.hypot(ax[0], ax[1]), u = [ax[0] / len, ax[1] / len], n = [-u[1], u[0]];
-    const at = (k, off) => [p.T[0] + u[0] * len * k + n[0] * off, p.T[1] + u[1] * len * k + n[1] * off];
-    const S = [at(0.1, L.wt / 2 - 2), at(0.1, -(L.wt / 2 - 2))];          // shoulders
-    const Hj = [at(1, L.wh / 2 - 4), at(1, -(L.wh / 2 - 4))];             // hip joints
+    const p = POSES[pose], L = LOOK[g || 0], [hx, hy] = p.h, skin = L.skin;
+    p.hands = [p.arms[0][1], p.arms[1][1]];
+    const Sx = p.S, H = p.H;
+    const ax = [H[0] - Sx[0], H[1] - Sx[1]], len = Math.hypot(ax[0], ax[1]), u = [ax[0] / len, ax[1] / len], n = [-u[1], u[0]];
+    const at = (k, off) => [Sx[0] + u[0] * len * k + n[0] * off, Sx[1] + u[1] * len * k + n[1] * off];
+    const sw = g ? 13 : 17, ww = g ? 9 : 12, hw = g ? 14 : 12;           // half widths: shoulders, waist, hips
+    const shoulder = [at(0.04, sw - 3), at(0.04, -(sw - 3))];
+    const hip = [at(1, hw - 5), at(1, -(hw - 5))];
+    const left = p.legs[0][0][0] <= p.legs[1][0][0] || pose === 'run' ? 0 : 1; // keep draw order stable
     let o = '';
 
-    // legs: thigh + calf with muscle bumps, then shorts over the top of the thigh
+    if (p.box) o += rect(34, 108, 56, 34, 6, '#1f6b6b');
+    if (p.prop === 'sunmat') o += PROPS.sunmat(p);
+    // hair behind the head: bun for the girl
+    if (g) o += dot([hx + (hx > 85 ? 2 : -2), hy - 17], 7, L.hair);
+
+    // legs: thigh + calf, shorts over the top, socks and dark shoes
     p.legs.forEach(([K, A], i) => {
-      o += seg(Hj[i], K, L.leg[0], L.leg[1], sk) + seg(K, A, L.leg[1] + 1, L.leg[2], sk);
-      const q = lerp(Hj[i], K, 0.4), c = lerp(K, A, 0.28);
-      o += dot(q, L.thigh, sk) + dot(c, L.leg[1] / 2 + 1.2, sk);
-      o += line(lerp(Hj[i], K, 0.3), lerp(Hj[i], K, 0.75), sh, 1.6, 0.55);
-      o += seg(Hj[i], lerp(Hj[i], K, 0.55), L.leg[0] + 5, L.leg[0] + 3, L.shorts);
-      const toe = [A[0] + p.dx[i] * 10, A[1] + 2];
-      o += seg(A, toe, 8, 7, '#f1f3fb') + line([A[0] - p.dx[i] * 3, A[1] + 4.2], [toe[0], toe[1] + 3.6], accent, 2.2);
+      o += seg(hip[i], K, 17, 13, skin) + seg(K, A, 13, 8, skin);
+      const t = [hip[i][0] + (K[0] - hip[i][0]) * 0.5, hip[i][1] + (K[1] - hip[i][1]) * 0.5];
+      o += seg(hip[i], t, 18, 16, L.shorts);
+      const d = p.dx[i] || 0, sx = d >= 0 ? 1 : -1;
+      o += seg(A, [A[0], A[1] - 7], 8, 8, '#fff');
+      const x0 = A[0] - 4 * sx, x1 = A[0] + (d ? 13 : 5) * sx;
+      o += `<path d="M${f(x0)} ${f(A[1] - 2)} H${f(x1 - 3 * sx)} Q${f(x1 + 2 * sx)} ${f(A[1] + 1)} ${f(x1)} ${f(A[1] + 6)} H${f(x0)}Z" fill="${INK}"/>`;
     });
 
-    // neck + torso (V-taper for boys, hourglass for girls)
-    o += seg([hx, hy], p.T, 9, 12, sh);
-    const torso = g
-      ? [at(0, L.wt / 2), at(0, -L.wt / 2), at(0.6, -L.ww / 2), at(1, -L.wh / 2), at(1, L.wh / 2), at(0.6, L.ww / 2)]
-      : [at(0, L.wt / 2), at(0, -L.wt / 2), at(1, -L.ww / 2), at(1, L.ww / 2)];
-    o += poly(torso, sk);
+    // torso: soft taper, shirt cuts in, shorts band at the hips
+    const torso = [at(0, sw), at(0, -sw), at(0.62, -ww), at(1, -hw), at(1, hw), at(0.62, ww)];
+    o += poly(torso, skin);
     if (g) {
-      // sports crop top, defined abs
-      o += poly([at(0, L.wt / 2 - 3), at(0, -(L.wt / 2 - 3)), at(0.42, -(L.wt / 2 - 3)), at(0.42, L.wt / 2 - 3)], accent);
-      [0.55, 0.7, 0.85].forEach(k => o += line(at(k, -4.5), at(k, 4.5), sh, 1.3, 0.6));
-      o += line(at(0.46, 0), at(0.95, 0), sh, 1.3, 0.6);
+      // white sports crop top
+      o += poly([at(0, sw), at(0, -sw), at(0.38, -(sw - 2)), at(0.38, sw - 2)], '#fff');
+      o += limb([at(0.38, -(sw - 2)), at(0.38, sw - 2)], 2.2, accent);
     } else {
-      // fitted tank with V-neck, pec line
-      o += poly([at(0.02, L.wt / 2 - 8), at(0.02, -(L.wt / 2 - 8)), at(1, -L.ww / 2), at(1, L.ww / 2)], accent);
-      o += poly([at(0, 0), at(0.02, 5.5), at(0.22, 0), at(0.02, -5.5)], sk);
-      o += line(at(0.3, -9), at(0.3, 9), '#000', 1.2, 0.18);
+      o += poly([at(0, sw), at(0, -sw), at(0.72, -ww - 1), at(0.72, ww + 1)], accent);
+      o += `<path d="M${P(at(0, 5))} Q${P(at(0.12, 0))} ${P(at(0, -5))}Z" fill="${skin}"/>`;
     }
-    // shorts waistband
-    o += poly([at(0.93, L.wh / 2), at(0.93, -L.wh / 2), at(1.07, -L.wh / 2), at(1.07, L.wh / 2)], L.shorts);
+    o += poly([at(0.9, ww + 3), at(0.9, -ww - 3), at(1.08, -hw - 1), at(1.08, hw + 1)], L.shorts);
+    // neck
+    o += seg([hx, hy + 6], [Sx[0], Sx[1] - 1], 9, 10, skin);
 
-    // arms: round deltoid, bulging bicep, forearm, fist
+    // head, hair, face
+    o += dot([hx, hy], 12, skin);
+    o += `<path d="M${f(hx - 12.5)} ${f(hy)} A12.5 12.5 0 0 1 ${f(hx + 12.5)} ${f(hy)} Q${f(hx + (hx > 85 ? 8 : -8))} ${f(hy - 10)} ${f(hx - 12.5)} ${f(hy)}Z" fill="${L.hair}"/>`;
+    const fo = hx > 85 ? 2.5 : 0;
+    o += dot([hx - 4 + fo, hy + 1.5], 1.4, INK) + dot([hx + 4 + fo, hy + 1.5], 1.4, INK);
+    o += `<path d="M${f(hx - 3.4 + fo)} ${f(hy + 6)} Q${f(hx + fo)} ${f(hy + 9)} ${f(hx + 3.4 + fo)} ${f(hy + 6)}" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>`;
+
+    // arms: tapered, short sleeve on the boy, then fists and props
     p.arms.forEach(([E, Hd], i) => {
-      const s = S[i];
-      o += dot(s, L.arm[0] / 2 + 1.5, sk) + seg(s, E, L.arm[0], L.arm[1], sk) + seg(E, Hd, L.arm[1] - 1, L.arm[2], sk);
-      const bi = lerp(s, E, 0.5);
-      o += dot(bi, L.bump, sk) + line(lerp(s, E, 0.3), lerp(s, E, 0.7), sh, 1.6, 0.55);
-      o += dot(lerp(E, Hd, 0.3), L.arm[1] / 2 + 0.8, sk) + dot(Hd, g ? 4.6 : 5.4, sk);
-      o += seg(lerp(E, Hd, 0.62), lerp(E, Hd, 0.76), L.arm[2] + 2.5, L.arm[2] + 2.5, accent);   // colored wrist band
+      const s = shoulder[i];
+      o += seg(s, E, g ? 11 : 14, g ? 9 : 10, skin) + seg(E, Hd, g ? 9 : 10, 7, skin);
+      if (!g) o += seg(s, [s[0] + (E[0] - s[0]) * 0.45, s[1] + (E[1] - s[1]) * 0.45], 15, 13, accent);
+      o += dot(Hd, 5.2, skin);
     });
-    if (p.bar) o += line([26, 21], [134, 21], '#6b7a99', 4) + line([34, 8], [34, 34], '#4d5878', 5) + line([126, 8], [126, 34], '#4d5878', 5);
+    if (p.prop && PROPS[p.prop] && p.prop !== 'sunmat') o += PROPS[p.prop](p, accent);
 
-    // head
-    const fo = p.face * 2.6;
-    o += dot([hx, hy], L.head, sk);
-    o += `<path d="M${f(hx - L.head - 0.5)} ${f(hy - 1)} A${L.head + 0.5} ${L.head + 0.5} 0 0 1 ${f(hx + L.head + 0.5)} ${f(hy - 1)} Q${hx} ${f(hy - 8)} ${f(hx - L.head - 0.5)} ${f(hy - 1)}Z" fill="${L.hair}"/>`;
-    if (g) o += `<path d="M${f(hx + (p.face ? -8 : 8))} ${f(hy - 5)} Q${f(hx + (p.face ? -27 : 27))} ${f(hy - 6)} ${f(hx + (p.face ? -21 : 21))} ${f(hy + 13)}" stroke="${L.hair}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-    o += dot([hx - 3.4 + fo, hy + 0.5], 1.2, '#1d1b2e') + dot([hx + 3.4 + fo, hy + 0.5], 1.2, '#1d1b2e');
-    o += line([hx - 5.4 + fo, hy - 2.6], [hx - 1.6 + fo, hy - 1.8], '#1d1b2e', 1.1) + line([hx + 1.6 + fo, hy - 1.8], [hx + 5.4 + fo, hy - 2.6], '#1d1b2e', 1.1);
-
-    return `<svg class="ch ${pose}" viewBox="${bust ? '30 6 100 78' : '0 0 160 160'}" aria-hidden="true">
-      <path d="${BLOB}" fill="#a9bdf8"/>
-      <ellipse cx="80" cy="152" rx="42" ry="4" fill="#23434a" opacity=".12"/>
+    return `<svg class="ch ${pose}" viewBox="${bust ? '38 8 84 66' : '0 0 160 160'}" aria-hidden="true">
+      <circle cx="80" cy="84" r="68" fill="${tint || MINT}"/>
+      <ellipse cx="80" cy="150" rx="46" ry="4.5" fill="${INK}" opacity=".12"/>
       <g class="fig">${o}</g></svg>`;
   }
   const put = (sel, html) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
@@ -99,14 +130,17 @@
     el.prepend(d);
   };
 
-  put('#card-bulk .goal-icon', figure('lift', '#e5a62b', '', false, 0));
-  put('#card-cut .goal-icon', figure('run', '#e8775a', '', false, 1));
-  put('#card-shape .goal-icon', figure('flex', '#3aa68c', '', false, 0));
-  add('.auth-card', figure('flex', '#3aa68c', '', false, 1));
-  [['home', 'stretch', '#3aa68c', 1], ['log', 'flex', '#4a9fd0', 0], ['meals', 'stretch', '#d9972a', 0], ['flex', 'lift', '#e8775a', 1],
-   ['diary', 'flex', '#9a7cc4', 1], ['profile', 'run', '#3aa68c', 0], ['alerts', 'run', '#d46a8c', 1]]
-    .forEach(([id, pose, color, g]) => add(`#${id}-page .page-header`, figure(pose, color, '', false, g)));
-  put('#chat-launcher', figure('flex', '#3aa68c', '', true, 1) + '<span>Ask AI</span>');
+  // goal cards: one action each
+  put('#card-bulk .goal-icon', figure('lift', SUN, '#fff6d9', false, 0));
+  put('#card-cut .goal-icon', figure('run', CORAL, '#ffe9e1', false, 1));
+  put('#card-shape .goal-icon', figure('yoga', '#2f8f6b', '#d8f2ea', false, 0));
+  add('.auth-card', figure('wave', TEAL, MINT, false, 1));
+  // every page shows a different action
+  [['home', 'sit', TEAL, '#d8f2ea', 1], ['log', 'stopwatch', '#23879a', '#d9eef8', 0], ['meals', 'bowl', '#d9972a', '#fff0c9', 1],
+   ['flex', 'trophy', CORAL, '#ffe3d8', 0], ['diary', 'diary', '#8e6bbf', '#eadff8', 1], ['profile', 'clipboard', TEAL, MINT, 0],
+   ['alerts', 'bell', '#c9507a', '#ffdfe8', 1]]
+    .forEach(([id, pose, color, tint, g]) => add(`#${id}-page .page-header`, figure(pose, color, tint, false, g)));
+  put('#chat-launcher', figure('wave', TEAL, MINT, true, 1) + '<span>Ask AI</span>');
 
   // logo shows the name only
   document.querySelectorAll('.logo-btn').forEach(el => {
