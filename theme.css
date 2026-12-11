@@ -1,0 +1,68 @@
+/* FitHub playful theme: loads last, changes looks only */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap');
+:root{--bg:#f1f8f5;--surface:#fff;--surface-2:#e6f3ee;--border:#d6e9e1;--text:#17423f;--muted:#557572;--volt:#217a5b;--tangerine:#d9583a;--berry:#c9507a;--cyan:#23879a;--mint:#2f8f6b;--radius:24px;--shadow:0 10px 26px rgba(23,66,63,.09)}
+body,button,input,select,textarea,.display-title{font-family:'Nunito',sans-serif}
+body{background:var(--bg)}
+.display-title{font-weight:900;text-transform:none}
+.card,.auth-card{border-radius:26px;border:0;box-shadow:var(--shadow)}
+.grid-2>.card:nth-child(even){background:#f6f1fb}
+.metric-box{border:0;border-radius:18px;background:#fff0c9}
+.metric-box:nth-child(2){background:#ffded2}.metric-box:nth-child(3){background:#d5f0ee}.metric-box:nth-child(4){background:#e9defa}
+button[class^="btn-"]{border-radius:99px;transition:transform .15s}
+button[class^="btn-"]:active{transform:scale(.95)}
+.btn-volt{background:#217a5b;color:#fff}
+.btn-tangerine{background:#ff8f6b;color:#17423f}
+input,select,textarea{border-radius:14px}
+:focus-visible{outline:3px solid #8e6bbf;outline-offset:2px}
+.tab-btn,.chip{border-radius:99px}
+.tab-btn.active{background:#17423f;color:#fff}
+.sidebar{background:#fff}
+.nav-item{border-radius:16px;font-weight:800}
+.nav-item span:first-child{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#d5f0ee}
+.nav-item:nth-child(3n+2) span:first-child{background:#ffe3a3}
+.nav-item:nth-child(3n) span:first-child{background:#ffd3c4}
+.nav-item.active{background:#17423f;color:#fff}
+
+/* goal tiles */
+.goal-card,.goal-card:hover{border:3px solid transparent;border-radius:28px}
+#card-bulk{background:#ffe3a3}#card-cut{background:#ffcfbd}#card-shape{background:#c4ebe5}
+.goal-card:hover{transform:translateY(-5px)}
+.goal-card.selected{border-color:#17423f;background-image:none}
+.goal-card .muted,.goal-card .mini-list,.goal-card .mini-list li{color:#274f4c}
+.goal-card h3{font-size:1.45rem;font-weight:900}
+.goal-icon{display:flex;justify-content:flex-end}
+.goal-icon svg{width:150px;height:150px}
+.select-pill,.goal-card.selected .select-pill{background:#fff;color:#17423f;border-radius:99px}
+.goal-card.selected .select-pill{background:#17423f;color:#fff}
+
+/* page banners */
+.page>.page-header,.page>header.page-header{background:#d9f1e6;border-radius:30px;padding:18px 22px;align-items:center;flex-wrap:wrap;gap:14px}
+#log-page>.page-header{background:#d9eef8}#meals-page>.page-header{background:#ffeab8}#flex-page>.page-header{background:#ffdccf}#diary-page>.page-header{background:#eadff8}#profile-page>.page-header{background:#d5f0ee}#alerts-page>.page-header{background:#ffdfe8}
+.page-header>div:not(.buddy):not(.diet-toggle){flex:1;min-width:220px}
+.buddy svg{width:130px;height:130px;display:block}
+.auth-card .buddy{display:flex;justify-content:center}
+
+.chat-launcher{background:#17423f;padding:6px 18px 6px 8px}
+.chat-launcher svg{width:48px;height:48px;background:#ffe3a3;border-radius:50%}
+.chat-head{background:#17423f}
+.chat-msg.user{background:#217a5b;color:#fff}
+
+/* character motion */
+.ch *{transform-box:view-box}
+.ch .body{animation:bob 2.4s ease-in-out infinite}
+.ch .eyes{transform-origin:60px 34px;animation:blink 4s infinite}
+.ch .al{transform-origin:45px 60px}.ch .ar{transform-origin:75px 60px}
+.ch .ll{transform-origin:52px 84px}.ch .lr{transform-origin:68px 84px}
+.lift .al,.lift .ar{animation:press 1.6s ease-in-out infinite}
+.run .al,.run .lr{animation:swing .7s ease-in-out infinite alternate}
+.run .ar,.run .ll{animation:swing .7s ease-in-out infinite alternate-reverse}
+.wave .ar{animation:wave 1s ease-in-out infinite alternate}
+.yoga .body{animation:breathe 4s ease-in-out infinite;transform-origin:60px 90px}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes blink{94%{transform:scaleY(.1)}}
+@keyframes press{50%{transform:translateY(-9px)}}
+@keyframes swing{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
+@keyframes wave{from{transform:rotate(-8deg)}to{transform:rotate(22deg)}}
+@keyframes breathe{50%{transform:scale(1.05)}}
+@media(max-width:600px){.page>.page-header .buddy{margin:auto}.buddy svg{width:105px;height:105px}}
+@media(prefers-reduced-motion:reduce){.ch *{animation:none!important}}
