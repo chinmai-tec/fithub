@@ -52,50 +52,50 @@ const BLUEPRINTS = {
 const MEALS = {
     bulk: {
         veg: [
-            ['Paneer Peanut Rice Bowl', '🍚', 650, 32, 'paneer,rice,peanuts,onion'],
-            ['Oats Banana Peanut Butter Shake', '🥤', 520, 22, 'oats,banana,milk,peanut butter'],
+            ['Paneer Peanut Rice Bowl', '🍚', 650, 34, 'paneer,rice,peanuts,onion'],
+            ['Paneer Tikka with Mint Chutney', '🧀', 560, 38, 'paneer,curd,capsicum,onion'],
             ['Soya Chunk Pulao', '🍛', 580, 36, 'soya,rice,peas,onion'],
-            ['Rajma Chawal with Curd', '🫘', 600, 24, 'rajma,rice,curd'],
-            ['Besan Chilla with Paneer', '🥞', 480, 28, 'besan,paneer,onion,curd']
+            ['Soya Chunk Curry with Roti', '🍲', 600, 42, 'soya,wheat flour,onion,tomato'],
+            ['Besan Chilla with Paneer', '🥞', 500, 30, 'besan,paneer,onion,curd']
         ],
         nonveg: [
             ['Chicken Rice Bowl', '🍗', 700, 45, 'chicken,rice,onion,curd'],
             ['Egg Bhurji with 4 Rotis', '🍳', 620, 34, 'eggs,wheat flour,onion,tomato'],
             ['Boiled Eggs & Banana Plate', '🥚', 540, 30, 'eggs,banana,milk,peanuts'],
             ['Chicken Curry with Rice', '🍲', 680, 42, 'chicken,rice,onion,tomato'],
-            ['Egg Fried Rice Power Bowl', '🍳', 640, 30, 'eggs,rice,peas,carrot']
+            ['Egg Fried Rice Power Bowl', '🍳', 640, 32, 'eggs,rice,peas,carrot']
         ]
     },
     cut: {
         veg: [
-            ['Moong Dal Chilla', '🥞', 320, 20, 'moong dal,onion,tomato,curd'],
+            ['Paneer Moong Dal Chilla', '🥞', 340, 28, 'moong dal,paneer,onion,tomato'],
             ['Paneer Bhurji with Roti', '🧀', 380, 26, 'paneer,onion,tomato,wheat flour'],
             ['Soya Chunk Salad Bowl', '🥗', 300, 30, 'soya,cucumber,tomato,lemon'],
-            ['Oats Veg Upma', '🥣', 290, 12, 'oats,carrot,peas,onion'],
-            ['Sprouts Chaat with Curd', '🌱', 260, 18, 'sprouts,curd,onion,tomato']
+            ['Paneer Tikka Salad', '🥗', 320, 32, 'paneer,cucumber,tomato,capsicum'],
+            ['Sprouts Paneer Chaat', '🌱', 290, 26, 'sprouts,paneer,onion,tomato']
         ],
         nonveg: [
             ['Egg White Veg Omelette', '🍳', 250, 26, 'eggs,onion,tomato,capsicum'],
             ['Grilled Chicken Salad', '🥗', 350, 40, 'chicken,cucumber,tomato,lemon'],
             ['Chicken Soup Bowl', '🍜', 280, 32, 'chicken,carrot,garlic,pepper'],
-            ['Boiled Egg Chaat', '🥚', 240, 19, 'eggs,onion,tomato,lemon'],
+            ['Egg Bhurji Veg Bowl', '🥚', 300, 28, 'eggs,onion,tomato,capsicum'],
             ['Tandoori-Style Chicken with Roti', '🍗', 420, 42, 'chicken,curd,wheat flour']
         ]
     },
     shape: {
         veg: [
-            ['Veg Poha with Peanuts', '🍚', 350, 10, 'poha,peanuts,onion,peas'],
-            ['Dal Rice with Sabzi', '🍛', 480, 18, 'dal,rice,carrot,peas'],
-            ['Curd Oats Banana Bowl', '🥣', 380, 16, 'oats,curd,banana'],
-            ['Paneer Veg Wrap', '🌯', 430, 22, 'paneer,wheat flour,capsicum,onion'],
-            ['Idli Sambar', '🍽️', 340, 12, 'idli,dal,carrot']
+            ['Soya Keema with Roti', '🍛', 440, 32, 'soya,wheat flour,onion,tomato'],
+            ['Veggie Paneer Rice Bowl', '🍚', 480, 30, 'paneer,rice,carrot,peas'],
+            ['Greek Yogurt Oats Protein Bowl', '🥣', 380, 28, 'oats,curd,banana,peanuts'],
+            ['Paneer Veg Wrap', '🌯', 430, 30, 'paneer,wheat flour,capsicum,onion'],
+            ['Chickpea Paneer Salad', '🥗', 410, 28, 'chickpeas,paneer,cucumber,tomato']
         ],
         nonveg: [
-            ['Egg Sandwich', '🥪', 370, 20, 'eggs,bread,tomato,onion'],
+            ['Egg Bhurji Sandwich', '🥪', 390, 26, 'eggs,bread,tomato,onion'],
             ['Chicken Veg Stir Fry with Rice', '🍛', 520, 38, 'chicken,rice,capsicum,carrot'],
-            ['Egg Curry with Roti', '🍲', 450, 24, 'eggs,wheat flour,onion,tomato'],
+            ['Egg Curry with Roti', '🍲', 470, 28, 'eggs,wheat flour,onion,tomato'],
             ['Chicken Sandwich', '🥪', 410, 30, 'chicken,bread,cucumber'],
-            ['Masala Omelette & Toast', '🍳', 330, 19, 'eggs,bread,onion']
+            ['Masala Omelette & Toast', '🍳', 360, 24, 'eggs,bread,onion']
         ]
     }
 };
@@ -457,41 +457,40 @@ function initLogForms() {
     });
 }
 
-/* YouTube video for each recipe. All old links are removed.
-   Paste the 11-character ID from a video's URL (youtube.com/watch?v=THIS_PART) between the quotes.
-   Pick videos whose thumbnail shows only the food: no person, no text, no logo.
-   While an ID is empty the card shows the clean food picture and 'Watch Recipe' opens a YouTube search for that dish. */
+/* YouTube video for each recipe (11-character ID from youtube.com/watch?v=ID).
+   The video thumbnail is shown on the card; if it fails to load, the flat food picture is the fallback.
+   To swap a video, replace the ID. 'Watch Recipe' opens YouTube search if an ID is empty. */
 const MEAL_VIDEOS = {
-    "Paneer Peanut Rice Bowl": '',
-    "Oats Banana Peanut Butter Shake": '',
-    "Soya Chunk Pulao": '',
-    "Rajma Chawal with Curd": '',
-    "Besan Chilla with Paneer": '',
-    "Chicken Rice Bowl": '',
-    "Egg Bhurji with 4 Rotis": '',
-    "Boiled Eggs & Banana Plate": '',
-    "Chicken Curry with Rice": '',
-    "Egg Fried Rice Power Bowl": '',
-    "Moong Dal Chilla": '',
-    "Paneer Bhurji with Roti": '',
-    "Soya Chunk Salad Bowl": '',
-    "Oats Veg Upma": '',
-    "Sprouts Chaat with Curd": '',
-    "Egg White Veg Omelette": '',
-    "Grilled Chicken Salad": '',
-    "Chicken Soup Bowl": '',
-    "Boiled Egg Chaat": '',
-    "Tandoori-Style Chicken with Roti": '',
-    "Veg Poha with Peanuts": '',
-    "Dal Rice with Sabzi": '',
-    "Curd Oats Banana Bowl": '',
-    "Paneer Veg Wrap": '',
-    "Idli Sambar": '',
-    "Egg Sandwich": '',
-    "Chicken Veg Stir Fry with Rice": '',
-    "Egg Curry with Roti": '',
-    "Chicken Sandwich": '',
-    "Masala Omelette & Toast": ''
+    "Paneer Peanut Rice Bowl": '0NHuolrs7uk',
+    "Paneer Tikka with Mint Chutney": 'nGBYxvQYp7s',
+    "Soya Chunk Pulao": 'xgQcisgUngA',
+    "Soya Chunk Curry with Roti": 'NfxYdo8mbUU',
+    "Besan Chilla with Paneer": 'gnuyZJm40mQ',
+    "Chicken Rice Bowl": 'QgD1wmccOPA',
+    "Egg Bhurji with 4 Rotis": 'glUEnS8J84Q',
+    "Boiled Eggs & Banana Plate": 'Nr_f9HUPDuc',
+    "Chicken Curry with Rice": 'aKlxMWn2QoY',
+    "Egg Fried Rice Power Bowl": 'a7NtNxzROpI',
+    "Paneer Moong Dal Chilla": 'otf5FfPFWXk',
+    "Paneer Bhurji with Roti": 'LQDT85aOLlE',
+    "Soya Chunk Salad Bowl": 'yL0t4ZgBH4o',
+    "Paneer Tikka Salad": 'xsq-_L7I7nY',
+    "Sprouts Paneer Chaat": 'ipTcjSd84Qw',
+    "Egg White Veg Omelette": 'qkIMwl1Uct4',
+    "Grilled Chicken Salad": 'ZEYfS3ReDgo',
+    "Chicken Soup Bowl": 'T4pzDUuPrg0',
+    "Egg Bhurji Veg Bowl": 'qmVSJT7cxQ0',
+    "Tandoori-Style Chicken with Roti": 'ywq8GTO3CWI',
+    "Soya Keema with Roti": 'mrGXAVUraL4',
+    "Veggie Paneer Rice Bowl": 'AVJiW78ZqbI',
+    "Greek Yogurt Oats Protein Bowl": 'Bd0SpQ62hPY',
+    "Paneer Veg Wrap": 'XOYiMVnBxTk',
+    "Chickpea Paneer Salad": 'peki6OWrvoY',
+    "Egg Bhurji Sandwich": 'ENrNZVq96cI',
+    "Chicken Veg Stir Fry with Rice": 'ktbVNOoo8RI',
+    "Egg Curry with Roti": 'FtCdvlVhzds',
+    "Chicken Sandwich": '70DNibhleL0',
+    "Masala Omelette & Toast": 'Mle9Vks2u84'
 };
 
 
